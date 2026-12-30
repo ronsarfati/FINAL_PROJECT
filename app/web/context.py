@@ -14,6 +14,10 @@ from app.services.accounts import AccountService
 from app.services.attendance import AttendanceService
 
 
+def wants_json() -> bool:
+    return request.is_json or request.path.endswith(("/live", "/frames", "/faces"))
+
+
 def now() -> float:
     return current_app.config["NOW"]()
 
@@ -60,7 +64,7 @@ def login_required(role: str):
         def wrapper(*args, **kwargs):
             g.user = accounts().get(role, session[role]) if role in session else None
             if g.user is None:
-                if request.is_json or request.path.endswith(("/live", "/frames")):
+                if wants_json():
                     abort(401)
                 return redirect(url_for("public.log_in", role=role))
             return view(*args, **kwargs)

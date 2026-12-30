@@ -6,9 +6,12 @@
 <h1>Attendance <span class="hint">{{ session.opened_at | when }}</span></h1>
 <p><b id="present">0</b> present, <b id="review">0</b> to check, <b id="missing">0</b> not present</p>
 {% if session.closed_at is none %}<div class="actions"><a class="button second" href="{{ url_for('.projector', session_id=session.id) }}">Show the code</a>
+<a class="button second" href="{{ url_for('.photo', session_id=session.id) }}">Class photo</a>
 <form method="post" action="{{ url_for('.close', session_id=session.id) }}"><button class="second">End session</button></form></div>
-{% else %}<p class="note">This session has ended. You can still correct the list.</p>{% endif %}
+{% else %}<p class="note">This session has ended. You can still correct the list.</p>
+<div class="actions"><a class="button second" href="{{ url_for('.photo', session_id=session.id) }}">Class photo</a></div>{% endif %}
 <p id="warn" class="note bad" role="alert" hidden>Connection to the server lost. Trying again...</p>
+<p id="photo" class="note" hidden></p>
 <div id="alerts" aria-live="polite"></div>
 <table><thead><tr><th>Student</th><th>E-mail</th><th>Status</th><th><span class="sr">Correct</span></th></tr></thead><tbody id="rows"></tbody></table>
 <p id="empty" hidden>Nobody has scanned yet.</p>

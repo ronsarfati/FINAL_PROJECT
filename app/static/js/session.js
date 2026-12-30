@@ -59,13 +59,22 @@ function show(students) {
   }));
 }
 
+function showPhoto(photo, present) {
+  $("photo").hidden = !photo;
+  if (!photo) return;
+  const gap = photo.heads - present, people = Math.abs(gap) === 1 ? "person" : "people";
+  const result = gap === 0 ? "The two numbers match." : gap > 0 ? `${gap} more ${people} on the photo: some may not have scanned.`
+    : `${-gap} ${people} missing on the photo: check who is really here.`;
+  $("photo").textContent = `Class photo at ${time(photo.at)}: ${photo.heads} counted, ${present} present. ${result}`;
+}
+
 async function load() {
   try {
     const response = await fetch(`${URL_}/live`);
     if (!response.ok) throw new Error();
-    const data = await response.json(), text = JSON.stringify(data.students);
+    const data = await response.json(), text = JSON.stringify([data.students, data.photo]);
     $("warn").hidden = true;
-    if (text !== before) { before = text; show(data.students); } // redraw only on change: buttons keep the focus
+    if (text !== before) { before = text; show(data.students); showPhoto(data.photo, data.students.filter(s => s.status === "present").length); } // redraw only on change: buttons keep the focus
   } catch { $("warn").hidden = false; }
 }
 load();

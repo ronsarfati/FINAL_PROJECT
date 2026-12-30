@@ -18,8 +18,12 @@ Productization of Ex2: from a classroom demo to an attendance tool lecturers can
 
 The lecturer can always correct the list, and download it as an Excel file. Location can be turned off for a course.
 
+**Class photo.** The lecturer takes one photo of the room. The faces found get a green frame; a tap adds a missed person or
+removes a mistake. The count is compared with the number of students present. Someone fully hidden cannot be seen.
+
 **Privacy.** Stored about a student: name, university e-mail, password hash, attendance, a rounded distance to the room, and
 a random number identifying the browser. The student's position itself is never stored.
+Class photos are never stored either, only the number of people; faces are located, never recognised.
 
 **Known limits.** A live video call from someone near the room still works. A phone can be made to report a false location.
 E-mails are not verified yet: someone can sign up with a classmate's address (the lecturer can then delete that account).
@@ -39,7 +43,7 @@ Online, a secret `LECTURER_CODE` is required to sign up as a lecturer; the site 
 | 5 | Class list import, live corrections, Excel export | Done |
 | 6 | Works in the phone's browser, with no installation | Done, tried on iPhone; Android not tried yet |
 | 7 | 100 students can scan at the same moment | Simulated on one computer: no error |
-| 8 | Head count on class photos, usable in a large lecture hall | Planned |
+| 8 | Head count on one class photo: faces are found automatically, the lecturer taps the people who were missed | Done |
 | 9 | Quick polls and live comments, as in Ex2 | Planned |
 
 ## Milestones
@@ -49,7 +53,8 @@ Online, a secret `LECTURER_CODE` is required to sign up as a lecturer; the site 
 | 29 Dec 2026 | Prototype of the animated QR code, tried on a real phone |
 | 29 Dec 2026 | Application: accounts, courses, location, live list, Excel, class list |
 | 29 Dec 2026 | First version online |
-| Until 3 Jan 2027 | Photo head count, then polls |
+| 30 Dec 2026 | Head count on a class photo, corrected by tapping |
+| Until 3 Jan 2027 | Polls |
 | 4-5 Jan 2027 | Trial with several phones, fixes, rehearsal |
 | 6 Jan 2027 | Presentation |
 
@@ -79,7 +84,7 @@ Tests: `.venv/bin/python -m pytest`
 | `app/web/` | Pages and routes (lecturer, student, API) |
 | `app/services/` | Business rules: accounts, courses, sessions, check-in |
 | `app/repositories/` | Database access |
-| `app/adapters/` | External tools (planned: photo head count) |
+| `app/adapters/` | External tools: face detection |
 | `app/templates/` | HTML pages: `lecturer/`, `student/`, `shared/` |
 | `app/static/` | `css/`, `js/`, `img/` |
 | `app/translations/` | Interface languages (English only for now) |
@@ -90,4 +95,4 @@ Tests: `.venv/bin/python -m pytest`
 | `deploy/`, `wsgi.py`, `Dockerfile` | Hosting: production server and steps |
 | `.github/workflows/` | Automatic tests on GitHub |
 
-Uses [jsQR](https://github.com/cozmo/jsQR) 1.4.0 (Apache-2.0) and map pictures from [OpenStreetMap](https://www.openstreetmap.org/copyright).
+Faces are found with [OpenCV](https://opencv.org) and its YuNet model (MIT). Uses [jsQR](https://github.com/cozmo/jsQR) 1.4.0 (Apache-2.0) and map pictures from [OpenStreetMap](https://www.openstreetmap.org/copyright).

@@ -16,4 +16,8 @@ def create_tables(path: str) -> None:
     connection = connect(path)
     connection.execute("PRAGMA journal_mode = WAL")  # a class can scan while the lecturer reads the list
     connection.executescript(Path(__file__).with_name("schema.sql").read_text(encoding="utf-8"))
+    known = {row["name"] for row in connection.execute("PRAGMA table_info(sessions)")}
+    for column in ("heads INTEGER", "heads_found INTEGER", "heads_at REAL"):  # databases made before the class photo
+        if column.split()[0] not in known:
+            connection.execute(f"ALTER TABLE sessions ADD COLUMN {column}")
     connection.close()

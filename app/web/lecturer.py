@@ -8,6 +8,7 @@ import secrets
 import qrcode
 from flask import Blueprint, abort, current_app, g, jsonify, redirect, render_template, request, send_file, url_for
 
+from app.adapters.face_finder import find_faces
 from app.services.attendance import PERIOD_MS, code_of
 from app.errors import UserError
 from app.services.class_list import read_class_list
@@ -16,6 +17,7 @@ from app.services.location import RADIUS_M, Position
 from app.web.context import accounts, attendance, check_ins, courses, login_required, now
 
 bp = Blueprint("lecturer", __name__, url_prefix="/lecturer")
+MAX_PHOTO = 5 * 1024 * 1024
 AHEAD_MS = 8000  # codes sent in advance to the projector, so a slow request never freezes the animation
 
 
@@ -177,7 +179,39 @@ def session_page(session_id: int):
 @login_required("lecturer")
 def live(session_id: int):
     session = _session(session_id)
-    return jsonify(closed=session["closed_at"] is not None, students=[dict(row) for row in check_ins().roll(session)])
+    return jsonify(closed=session["closed_at"] is not None, students=[dict(row) for row in check_ins().roll(session)],
+                   photo=None if session["heads"] is None else {"heads": session["heads"], "found": session["heads_found"], "at": session["heads_at"]})
+
+
+@bp.get("/sessions/<int:session_id>/photo")
+@login_required("lecturer")
+def photo(session_id: int):
+    return render_template("lecturer/photo.html", session=_session(session_id), present=check_ins().present_count(session_id))
+
+
+@bp.post("/sessions/<int:session_id>/faces")
+@login_required("lecturer")
+def faces(session_id: int):
+    """Where the faces are on the photo sent as the request body. The photo is dropped with the request."""
+    _session(session_id)
+    request.max_content_length = MAX_PHOTO
+    try:
+        return jsonify(faces=find_faces(request.get_data()))
+    except UserError as problem:
+        return jsonify(error=str(problem)), 400
+
+
+@bp.post("/sessions/<int:session_id>/heads")
+@login_required("lecturer")
+def save_heads(session_id: int):
+    """The count shown on the photo, after the lecturer's corrections."""
+    _session(session_id)
+    body = request.get_json()
+    counts = [body.get("heads"), body.get("found")] if isinstance(body, dict) else []
+    if not counts or not all(type(n) is int and 0 <= n <= 5000 for n in counts):
+        abort(400)
+    courses().set_heads(session_id, *counts, now())
+    return jsonify(ok=True)
 
 
 @bp.post("/sessions/<int:session_id>/students")

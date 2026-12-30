@@ -1,0 +1,19 @@
+{% extends "shared/base.html" %}
+{% block title %}Class photo - {{ session.course }}{% endblock %}
+{% block body %}data-session="{{ url_for('.session_page', session_id=session.id) }}" data-present="{{ present }}"{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('.session_page', session_id=session.id) }}">Attendance list</a></p>
+<h1>Class photo</h1>
+<p id="intro">Ask everyone to look at you, then take one photo of the whole room.</p>
+<label id="pick" class="button big">Take or choose a photo<input id="file" class="sr" type="file" accept="image/*"></label>
+<p id="status" class="status" role="status">{% if session.heads is not none %}Last count: {{ session.heads }} people, {{ session.heads_at | when }}.{% endif %}</p>
+<div id="result" hidden>
+<p class="counts"><b id="heads">0</b> people counted, <b>{{ present }}</b> marked present<span id="detail" class="hint"></span></p>
+<p>Someone was missed? <b>Tap the person</b> to add them. Tap a green frame to remove it.</p>
+<div class="actions"><button type="button" class="second" id="wider" aria-label="Zoom out">&minus;</button><button type="button" class="second" id="closer" aria-label="Zoom in">+</button>
+<button type="button" class="second" id="undo" disabled>Undo</button></div>
+<div id="view" tabindex="0" aria-label="Class photo"><div id="sheet"><canvas id="picture"></canvas><svg id="frames" aria-hidden="true"></svg></div></div>
+</div>
+<p class="hint">The photo is never saved. Only the number is kept.</p>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/photo.js') }}"></script>{% endblock %}

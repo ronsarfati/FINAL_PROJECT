@@ -38,7 +38,10 @@ CREATE TABLE IF NOT EXISTS sessions (
     opened_at REAL NOT NULL,
     closed_at REAL,
     lat REAL,                            -- copied from the course; empty = location not checked
-    lon REAL
+    lon REAL,
+    heads INTEGER,                       -- people counted on the class photo; the photo itself is never stored
+    heads_found INTEGER,                 -- how many of them the detection found, before the lecturer's corrections
+    heads_at REAL
 );
 CREATE UNIQUE INDEX IF NOT EXISTS one_open_session ON sessions (course_id) WHERE closed_at IS NULL;
 -- One line per student and session. A student's position is never stored, only a rounded distance.

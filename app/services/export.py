@@ -1,4 +1,4 @@
-"""Excel file of a course: one sheet with everybody and every session, one with the details."""
+"""Excel file of a course: one sheet with everybody and every session, one with the details, one with the class photos."""
 from __future__ import annotations
 
 import io
@@ -52,7 +52,7 @@ def _finish(sheet, widths: list[int], frozen: str) -> None:
 def course_workbook(rolls: list[tuple[sqlite3.Row, list[sqlite3.Row]]]) -> bytes:
     """`rolls`: each session, oldest first, with its list of students."""
     book = Workbook()
-    summary, details = book.active, book.create_sheet("Details")
+    summary, details, photos = book.active, book.create_sheet("Details"), book.create_sheet("Class photos")
     summary.title = "Attendance"
     students = {row["email"]: row for _, roll in rolls for row in roll}
     words = {(session["id"], row["email"]): _word(row) for session, roll in rolls for row in roll}
@@ -70,6 +70,13 @@ def course_workbook(rolls: list[tuple[sqlite3.Row, list[sqlite3.Row]]]) -> bytes
             _add(details, [_local(session["opened_at"]), row["name"], row["email"], _word(row), REASONS.get(row["reason"], ""),
                            _local(row["at"]) if row["at"] else None, row["distance_m"]])
     _finish(details, [17, 28, 34, 12, 34, 17, 18], "A2")
+
+    _add(photos, ["Session", "Present", "To check", "People counted on the photo", "Found by the detection", "Photo taken"])
+    for session, roll in rolls:
+        found = [words[session["id"], row["email"]] for row in roll]
+        _add(photos, [_local(session["opened_at"]), found.count("Present"), found.count("To check"), session["heads"], session["heads_found"],
+                      _local(session["heads_at"]) if session["heads_at"] else None])
+    _finish(photos, [17, 10, 10, 18, 16, 17], "A2")
 
     file = io.BytesIO()
     book.save(file)

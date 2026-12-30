@@ -14,6 +14,7 @@ from werkzeug.exceptions import HTTPException
 
 from app.db import create_tables
 from app.web import lecturer, public, student
+from app.web.context import wants_json
 
 INSTANCE = Path(__file__).parent.parent / "instance"
 ZONE = ZoneInfo("Asia/Jerusalem")
@@ -75,7 +76,7 @@ def create_app(database: str | None = None, secret_key: str | None = None, now: 
     def http_error(error: HTTPException):
         text = {404: "This page does not exist, or it is not yours.", 403: "This action was refused."}.get(
             error.code, "Something went wrong. Please try again.")
-        if request.is_json or request.path.endswith(("/live", "/frames")):
+        if wants_json():
             return {"error": text}, error.code
         return render_template("shared/error.html", text=text), error.code
 

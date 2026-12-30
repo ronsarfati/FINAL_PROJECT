@@ -55,6 +55,10 @@ class CourseRepository:
         with self._db:
             self._db.execute("UPDATE sessions SET closed_at = ? WHERE id = ? AND closed_at IS NULL", (now, session_id))
 
+    def set_heads(self, session_id: int, heads: int, found: int, now: float) -> None:
+        with self._db:
+            self._db.execute("UPDATE sessions SET heads = ?, heads_found = ?, heads_at = ? WHERE id = ?", (heads, found, now, session_id))
+
     def session(self, session_id: int, lecturer_id: int | None = None) -> sqlite3.Row | None:
         """With a lecturer: only if the course is theirs."""
         return self._db.execute(
