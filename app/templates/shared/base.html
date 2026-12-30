@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}HereOrNot{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+<link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+<link rel="apple-touch-icon" href="{{ url_for('static', filename='img/icon.png') }}">
+<link rel="icon" href="{{ url_for('static', filename='img/icon.png') }}">
+</head>
+<body {% block body %}{% endblock %}>
+<header class="top"><a class="brand" href="/">HereOrNot</a>
+{% if g.user %}<form method="post" action="{{ url_for('public.log_out', role=request.blueprint) }}">
+<span dir="auto">{{ g.user.name }}</span> <button class="link">Log out</button></form>{% endif %}</header>
+<main>{% block content %}{% endblock %}</main>
+{% block scripts %}{% endblock %}
+</body></html>

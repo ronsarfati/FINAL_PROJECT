@@ -1,0 +1,11 @@
+# Only what the Dockerfile copies leaves this computer
+*
+!app
+!app/**
+!deploy
+!deploy/gunicorn.conf.py
+!wsgi.py
+!requirements.txt
+!Dockerfile
+**/__pycache__
+**/.DS_Store

@@ -1,0 +1,16 @@
+{% extends "shared/base.html" %}
+{% block title %}Attendance - {{ session.course }}{% endblock %}
+{% block body %}data-session="{{ url_for('.session_page', session_id=session.id) }}"{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('.course', course_id=session.course_id) }}" dir="auto">{{ session.course }}</a></p>
+<h1>Attendance <span class="hint">{{ session.opened_at | when }}</span></h1>
+<p><b id="present">0</b> present, <b id="review">0</b> to check, <b id="missing">0</b> not present</p>
+{% if session.closed_at is none %}<div class="actions"><a class="button second" href="{{ url_for('.projector', session_id=session.id) }}">Show the code</a>
+<form method="post" action="{{ url_for('.close', session_id=session.id) }}"><button class="second">End session</button></form></div>
+{% else %}<p class="note">This session has ended. You can still correct the list.</p>{% endif %}
+<p id="warn" class="note bad" role="alert" hidden>Connection to the server lost. Trying again...</p>
+<div id="alerts" aria-live="polite"></div>
+<table><thead><tr><th>Student</th><th>E-mail</th><th>Status</th><th><span class="sr">Correct</span></th></tr></thead><tbody id="rows"></tbody></table>
+<p id="empty" hidden>Nobody has scanned yet.</p>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/session.js') }}"></script>{% endblock %}

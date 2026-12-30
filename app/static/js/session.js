@@ -1,0 +1,72 @@
+"use strict";
+const $ = id => document.getElementById(id);
+const URL_ = document.body.dataset.session, TITLE = document.title;
+const REASONS = {
+  far: "outside the zone", vague: "location not precise enough", no_position: "no location", denied: "location not allowed on the phone",
+  not_listed: "not on the class list", same_phone: "same phone as another student", lecturer: "set by you", ok: "",
+};
+let before = "";
+
+const far = m => m >= 1000 ? `${m / 1000} km` : `${m} m`;
+const time = s => new Date(s * 1000).toLocaleTimeString("en-GB", {hour: "2-digit", minute: "2-digit"});
+
+function element(tag, text, className = "") {
+  const e = document.createElement(tag);
+  e.textContent = text; e.className = className; e.dir = "auto";
+  return e;
+}
+
+function decideButton(student, present) {
+  const button = element("button", present ? "Mark present" : "Mark absent", "second");
+  button.setAttribute("aria-label", `${button.textContent}: ${student.name}`);
+  button.onclick = async () => {
+    button.disabled = true;
+    try {
+      await fetch(`${URL_}/students`, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({email: student.email, present})});
+    } catch { /* the list shows what the server really has */ }
+    button.disabled = false;
+    load();
+  };
+  return button;
+}
+
+function show(students) {
+  const count = status => students.filter(s => s.status === status).length;
+  $("present").textContent = count("present");
+  $("review").textContent = count("review");
+  $("missing").textContent = students.length - count("present") - count("review");
+  $("empty").hidden = students.length > 0;
+
+  const outside = students.filter(s => s.outside_at && s.reason !== "lecturer");
+  document.title = outside.length ? `(${outside.length}) ${TITLE}` : TITLE;
+  $("alerts").replaceChildren(...outside.map(s => {
+    const box = element("div", "", "alert");
+    const later = s.status === "present" ? " Later scanned from the room." : "";
+    box.append(element("span", `${s.name} scanned at ${time(s.outside_at)} from outside the zone, about ${far(s.outside_m)} away.${later}`));
+    if (s.status !== "present") box.append(decideButton(s, true));
+    return box;
+  }));
+
+  $("rows").replaceChildren(...students.map(s => {
+    const row = document.createElement("tr"), status = document.createElement("td"), action = document.createElement("td");
+    const word = {present: "Present", review: "To check", refused: s.reason === "lecturer" ? "Absent" : "Refused"}[s.status] || "Absent";
+    const why = [REASONS[s.reason], s.reason === "far" || s.reason === "vague" ? `about ${far(s.distance_m)}` : "", s.at ? time(s.at) : ""];
+    status.append(element("b", word, s.status || "refused"), element("span", why.filter(Boolean).join(", "), "hint"));
+    if (s.status !== "present") action.append(decideButton(s, true));
+    if (s.status === "present" || s.status === "review") action.append(" ", decideButton(s, false));
+    row.append(element("td", s.name), element("td", s.email, "mail"), status, action);
+    return row;
+  }));
+}
+
+async function load() {
+  try {
+    const response = await fetch(`${URL_}/live`);
+    if (!response.ok) throw new Error();
+    const data = await response.json(), text = JSON.stringify(data.students);
+    $("warn").hidden = true;
+    if (text !== before) { before = text; show(data.students); } // redraw only on change: buttons keep the focus
+  } catch { $("warn").hidden = false; }
+}
+load();
+setInterval(load, 2000);

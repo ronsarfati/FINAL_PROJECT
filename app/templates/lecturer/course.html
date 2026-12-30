@@ -1,0 +1,45 @@
+{% extends "shared/base.html" %}
+{% block title %}{{ course.name }} - HereOrNot{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('.home') }}">My courses</a></p>
+<h1 dir="auto">{{ course.name }}</h1>
+<section class="card">
+{% if current %}
+<h2>A session is open <span class="hint">since {{ current.opened_at | when }}</span></h2>
+<div class="actions"><a class="button" href="{{ url_for('.projector', session_id=current.id) }}">Show the code</a>
+<a class="button second" href="{{ url_for('.session_page', session_id=current.id) }}">Attendance list</a></div>
+{% else %}
+<h2>Take attendance</h2>
+<p>{% if course.check_location %}Phones must be within {{ radius }} m of the room.{% else %}Location is not checked.{% endif %}</p>
+<form method="post" action="{{ url_for('.start', course_id=course.id) }}"><button>Start a session</button></form>
+{% endif %}
+</section>
+<section class="card">
+<h2>Class list</h2>
+<p>With a list, absent students show up from the first session.</p>
+<a class="button second" href="{{ url_for('.students', course_id=course.id) }}">Open the class list</a>
+</section>
+<section class="card">
+<h2>Where is the room?</h2>
+{% if request.args.saved %}<p class="note good" role="status">Saved. It applies from the next session.</p>{% endif %}
+<p>Move the map until the pin is on your building. You only do this once.</p>
+<form method="post" action="{{ url_for('.set_location', course_id=course.id) }}">
+<div id="map" tabindex="0" role="application" aria-label="Map: use the arrow keys to move it" data-radius="{{ radius }}"
+ data-lat="{{ course.lat if course.lat is not none else 32.10365 }}" data-lon="{{ course.lon if course.lon is not none else 35.20745 }}">
+<div id="tiles"></div><div id="zone"></div><div id="pin"></div>
+<div class="zoom"><button type="button" id="closer" aria-label="Zoom in">+</button><button type="button" id="wider" aria-label="Zoom out">&minus;</button></div>
+<a class="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">&copy; OpenStreetMap contributors</a></div>
+<input type="hidden" name="lat"><input type="hidden" name="lon">
+<p><button type="button" class="second" id="here">I am in the room now</button> <span id="here-status" class="hint" role="status"></span></p>
+<label class="check"><input type="checkbox" name="check" {% if course.check_location or course.lat is none %}checked{% endif %}> Refuse phones more than {{ radius }} m away</label>
+<button>Save</button>
+</form>
+</section>
+<section class="card">
+<h2>Sessions</h2>
+{% for s in sessions %}<a class="row line" href="{{ url_for('.session_page', session_id=s.id) }}"><span>{{ s.opened_at | when }}</span><span>{{ s.present }} present</span></a>
+{% else %}<p>No session yet.</p>{% endfor %}
+{% if sessions %}<p><a class="button second" href="{{ url_for('.export', course_id=course.id) }}">Download Excel file</a></p>{% endif %}
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/map.js') }}"></script>{% endblock %}

@@ -1,0 +1,19 @@
+"""SQLite connection, one per request."""
+from __future__ import annotations
+
+import sqlite3
+from pathlib import Path
+
+
+def connect(path: str) -> sqlite3.Connection:
+    connection = sqlite3.connect(path, timeout=10)
+    connection.row_factory = sqlite3.Row
+    connection.execute("PRAGMA foreign_keys = ON")
+    return connection
+
+
+def create_tables(path: str) -> None:
+    connection = connect(path)
+    connection.execute("PRAGMA journal_mode = WAL")  # a class can scan while the lecturer reads the list
+    connection.executescript(Path(__file__).with_name("schema.sql").read_text(encoding="utf-8"))
+    connection.close()

@@ -1,0 +1,26 @@
+{% extends "shared/base.html" %}
+{% block title %}Class list - {{ course.name }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('.course', course_id=course.id) }}" dir="auto">{{ course.name }}</a></p>
+<h1>Class list</h1>
+{% if message %}<p class="note {{ 'good' if good else 'bad' }}" role="{{ 'status' if good else 'alert' }}">{{ message }}</p>{% endif %}
+<form class="card" method="post" enctype="multipart/form-data" action="{{ url_for('.import_students', course_id=course.id) }}">
+<h2>Add students</h2>
+<p>Only names and e-mails ending in <b>@{{ domain }}</b> are kept. Other columns, such as ID numbers, are ignored.</p>
+<label>Excel or CSV file <input type="file" name="file" accept=".xlsx,.csv,.txt"></label>
+<label>Or paste the list, one student per line <textarea name="text" rows="4" dir="auto" placeholder="Noa Cohen, noa@{{ domain }}"></textarea></label>
+<button>Add to the list</button>
+</form>
+{% if students %}
+<p>{{ students | length }} student{{ "" if students | length == 1 else "s" }}. A phone scan by someone who is not on an imported list waits for your decision.</p>
+<table class="people"><thead><tr><th>Student</th><th>Account</th><th><span class="sr">Actions</span></th></tr></thead><tbody>
+{% for s in students %}<tr><td><b dir="auto">{{ s.name }}</b><span class="hint">{{ s.email }}</span></td>
+<td>{{ "Yes" if s.has_account else "Not yet" }}</td>
+<td><details><summary>Change</summary>
+<form method="post" action="{{ url_for('.change_student', course_id=course.id, action='remove') }}"><input type="hidden" name="email" value="{{ s.email }}"><button class="second">Remove from the list</button></form>
+{% if s.has_account %}<form method="post" action="{{ url_for('.change_student', course_id=course.id, action='free') }}"><input type="hidden" name="email" value="{{ s.email }}">
+<p class="hint">Someone else signed up with this e-mail? Delete the account so the right student can create it.</p><button class="second">Delete the account</button></form>{% endif %}
+</details></td></tr>{% endfor %}
+</tbody></table>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "shared/base.html" %}
+{% block content %}
+<div class="narrow">
+<h1>Hello <span dir="auto">{{ g.user.name.split()[0] }}</span></h1>
+<a class="button big" href="{{ url_for('.scan') }}">Scan to check in</a>
+<h2>My attendance</h2>
+{% set words = {"present": "Present", "review": "Being checked", "refused": "Not accepted"} %}
+{% for h in history %}<div class="row line"><span><b dir="auto">{{ h.course }}</b><br><span class="hint">{{ h.opened_at | when }}</span></span><b class="tag {{ h.status }}">{{ words[h.status] }}</b></div>
+{% else %}<p>Nothing yet.</p>{% endfor %}
+<p class="hint">Tip: add this page to your home screen to open it like an app.</p>
+</div>
+{% endblock %}

@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Animated QR - projector</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body{margin:0;font:16px system-ui;background:#fff;color:#111;display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:100vh}
+main{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;gap:12px}
+canvas{width:min(80vh,100%);aspect-ratio:1;image-rendering:pixelated}
+aside{background:#f3f4f6;padding:20px;overflow:auto;max-height:100vh;box-sizing:border-box}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:5px 3px;border-bottom:1px solid #ddd}
+.ok{color:#04733a;font-weight:600}.no{color:#b00020;font-weight:600}select{font:inherit;padding:6px}
+@media(max-width:800px){body{display:block}}
+</style></head><body>
+<main><canvas id="qr" role="img" aria-label="Animated QR code"></canvas>
+<div>Open <b>{{ base_url }}</b> on the phone, then aim at the code.</div><div id="warn" class="no" role="alert"></div></main>
+<aside><h2>Test</h2><label>New code every <select id="period">{% for p in periods %}<option value="{{ p }}">{{ p / 1000 }} s</option>{% endfor %}</select></label>
+<p><b id="rate">No scan yet</b></p>
+<table><thead><tr><th>Time</th><th>Phone</th><th>Seat</th><th>Result</th><th>Scan</th><th>Speed</th></tr></thead><tbody id="rows"></tbody></table></aside>
+<script src="/static/projector.js"></script></body></html>

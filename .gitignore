@@ -1,0 +1,8 @@
+# Local data: accounts, attendance, secret key, test certificate
+instance/
+.env
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store

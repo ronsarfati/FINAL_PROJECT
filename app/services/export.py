@@ -1,0 +1,76 @@
+"""Excel file of a course: one sheet with everybody and every session, one with the details."""
+from __future__ import annotations
+
+import io
+import sqlite3
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+from openpyxl import Workbook
+from openpyxl.styles import Alignment, Font, PatternFill
+from openpyxl.utils import get_column_letter
+
+ZONE = ZoneInfo("Asia/Jerusalem")
+COLOURS = {"Present": "D9F0E3", "To check": "FDEBC8", "Refused": "F8D7D7"}
+REASONS = {
+    "ok": "", "far": "Outside the zone", "vague": "Location not precise enough", "no_position": "No location",
+    "denied": "Location not allowed on the phone", "not_listed": "Not on the class list", "same_phone": "Same phone as another student", "lecturer": "Set by the lecturer",
+}
+
+
+def _word(row: sqlite3.Row) -> str:
+    if row["status"] == "refused" and row["reason"] != "lecturer":
+        return "Refused"
+    return {"present": "Present", "review": "To check"}.get(row["status"], "Absent")
+
+
+def _local(timestamp: float) -> datetime:
+    return datetime.fromtimestamp(timestamp, ZONE).replace(tzinfo=None, microsecond=0)  # Excel has no time zones
+
+
+def _add(sheet, values: list) -> None:
+    sheet.append(values)
+    for cell, value in zip(sheet[sheet.max_row], values):
+        if isinstance(value, str):
+            cell.data_type = "s"  # a name such as "=1+1" stays a text, never a formula
+        elif isinstance(value, datetime):
+            cell.number_format = "dd/mm/yyyy hh:mm"
+        if value in COLOURS:
+            cell.fill = PatternFill("solid", fgColor=COLOURS[value])
+
+
+def _finish(sheet, widths: list[int], frozen: str) -> None:
+    for number, width in enumerate(widths, 1):
+        sheet.column_dimensions[get_column_letter(number)].width = width
+    for cell in sheet[1]:
+        cell.font = Font(bold=True)
+        cell.alignment = Alignment(wrap_text=True, vertical="top")
+    sheet.freeze_panes = frozen
+    sheet.auto_filter.ref = sheet.dimensions
+
+
+def course_workbook(rolls: list[tuple[sqlite3.Row, list[sqlite3.Row]]]) -> bytes:
+    """`rolls`: each session, oldest first, with its list of students."""
+    book = Workbook()
+    summary, details = book.active, book.create_sheet("Details")
+    summary.title = "Attendance"
+    students = {row["email"]: row for _, roll in rolls for row in roll}
+    words = {(session["id"], row["email"]): _word(row) for session, roll in rolls for row in roll}
+
+    _add(summary, ["Student", "E-mail", *(_local(session["opened_at"]) for session, _ in rolls), "Present", "Sessions", "Rate"])
+    for student in sorted(students.values(), key=lambda row: row["name"].casefold()):
+        line = [words.get((session["id"], student["email"]), "Absent") for session, _ in rolls]
+        _add(summary, [student["name"], student["email"], *line, line.count("Present"), len(line), line.count("Present") / len(line)])
+        summary.cell(summary.max_row, summary.max_column).number_format = "0%"
+    _finish(summary, [28, 34, *[17] * len(rolls), 10, 10, 8], "C2")
+
+    _add(details, ["Session", "Student", "E-mail", "Status", "Reason", "Time", "Distance to the room, about (m)"])
+    for session, roll in rolls:
+        for row in roll:
+            _add(details, [_local(session["opened_at"]), row["name"], row["email"], _word(row), REASONS.get(row["reason"], ""),
+                           _local(row["at"]) if row["at"] else None, row["distance_m"]])
+    _finish(details, [17, 28, 34, 12, 34, 17, 18], "A2")
+
+    file = io.BytesIO()
+    book.save(file)
+    return file.getvalue()

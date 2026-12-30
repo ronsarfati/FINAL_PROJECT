@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Scan to check in</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}"></head>
+<body class="projector" data-frames="{{ url_for('.frames', session_id=session.id) }}" data-after="{{ url_for('.session_page', session_id=session.id) }}">
+<canvas id="qr" role="img" aria-label="Moving QR code"></canvas>
+<aside>
+<h1 dir="auto">{{ session.course }}</h1>
+<ol><li>Open HereOrNot on your phone.<br><span class="hint">First time? Point the camera app at the code.</span></li><li>Tap <b>Scan</b> and aim at the code.</li></ol>
+<p class="count"><b id="present">0</b> present</p>
+<p id="warn" class="note bad" role="alert" hidden>Connection to the server lost</p>
+<p class="address">{{ address }}</p>
+<div class="actions"><a class="button second" target="attendance" href="{{ url_for('.session_page', session_id=session.id) }}">Attendance list</a>
+<form method="post" action="{{ url_for('.close', session_id=session.id) }}"><button class="second">End session</button></form></div>
+</aside>
+<script src="{{ url_for('static', filename='js/projector.js') }}"></script></body></html>

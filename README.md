@@ -1,0 +1,93 @@
+# HereOrNot - Course Project (Intro2SE)
+
+Productization of Ex2: from a classroom demo to an attendance tool lecturers can really use.
+
+**Status:** working version, online on Railway (see [deploy/README.md](deploy/README.md)).
+
+## What it does
+
+1. The lecturer logs in, chooses a course and starts a session. A QR code that changes twice a second fills the screen.
+2. The student, logged in on their phone, taps **Scan**. The phone must read 3 different codes in a row.
+3. The phone's location is compared with the room, and the lecturer's list updates by itself.
+
+| Situation | Result |
+|---|---|
+| Within 200 m of the room | Present |
+| More than 200 m away, even with the phone's margin of error | Refused, and the lecturer sees an alert |
+| Location missing or not precise enough, a phone already used by another student, or a student who is not on the imported class list | The lecturer decides |
+
+The lecturer can always correct the list, and download it as an Excel file. Location can be turned off for a course.
+
+**Privacy.** Stored about a student: name, university e-mail, password hash, attendance, a rounded distance to the room, and
+a random number identifying the browser. The student's position itself is never stored.
+
+**Known limits.** A live video call from someone near the room still works. A phone can be made to report a false location.
+E-mails are not verified yet: someone can sign up with a classmate's address (the lecturer can then delete that account).
+Online, a secret `LECTURER_CODE` is required to sign up as a lecturer; the site does not start without it.
+
+**Class list.** The lecturer uploads or pastes names and e-mails (Excel, CSV or text); other columns are ignored.
+`STUDENT_DOMAIN` sets the accepted e-mail ending (default `msmail.ariel.ac.il`).
+
+## Specification
+
+| # | Requirement | State |
+|---|---|---|
+| 1 | A lecturer has an account, courses and sessions; nobody sees another lecturer's data | Done |
+| 2 | The code on the screen changes every 0.5 s; three successive codes, the newest at most 2.5 s old, are needed | Done |
+| 3 | A scan clearly outside 200 m is refused and reported; a doubtful one is left to the lecturer | Done |
+| 4 | One account and one phone per student, identified by the university e-mail | Done, e-mail not verified |
+| 5 | Class list import, live corrections, Excel export | Done |
+| 6 | Works in the phone's browser, with no installation | Done, tried on iPhone; Android not tried yet |
+| 7 | 100 students can scan at the same moment | Simulated on one computer: no error |
+| 8 | Head count on class photos, usable in a large lecture hall | Planned |
+| 9 | Quick polls and live comments, as in Ex2 | Planned |
+
+## Milestones
+
+| Date | Step |
+|---|---|
+| 29 Dec 2026 | Prototype of the animated QR code, tried on a real phone |
+| 29 Dec 2026 | Application: accounts, courses, location, live list, Excel, class list |
+| 29 Dec 2026 | First version online |
+| Until 3 Jan 2027 | Photo head count, then polls |
+| 4-5 Jan 2027 | Trial with several phones, fixes, rehearsal |
+| 6 Jan 2027 | Presentation |
+
+**What changed since [Ex2](https://github.com/ronsarfati/EX2_Teaching_Tool).** Real accounts and courses instead of one PIN and
+nicknames; an animated code instead of a QR code plus a typed code; a location check; a permanent address instead of a
+program started on a laptop.
+
+**Use of AI.** The code, tests and documents were written with Claude (Anthropic). The author chose the
+requirements and the rules, and tried the application on a phone.
+
+## Run it
+
+```
+python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
+./run.command
+```
+
+The lecturer uses `http://localhost:5090` on the computer; phones use the https address shown, on the same Wi-Fi.
+The phone warns about the test certificate the first time.
+
+Tests: `.venv/bin/python -m pytest`
+
+## Structure
+
+| Folder | Content |
+|---|---|
+| `app/web/` | Pages and routes (lecturer, student, API) |
+| `app/services/` | Business rules: accounts, courses, sessions, check-in |
+| `app/repositories/` | Database access |
+| `app/adapters/` | External tools (planned: photo head count) |
+| `app/templates/` | HTML pages: `lecturer/`, `student/`, `shared/` |
+| `app/static/` | `css/`, `js/`, `img/` |
+| `app/translations/` | Interface languages (English only for now) |
+| `tests/` | `unit/`, `integration/`, `e2e/` (full scenarios) |
+| `docs/` | `design/` (requirements, decisions, diagrams), `demo/` (presentation) |
+| `prototypes/animated_qr/` | Trial of the animated QR code on real phones |
+| `scripts/` | Helper scripts (none yet) |
+| `deploy/`, `wsgi.py`, `Dockerfile` | Hosting: production server and steps |
+| `.github/workflows/` | Automatic tests on GitHub |
+
+Uses [jsQR](https://github.com/cozmo/jsQR) 1.4.0 (Apache-2.0) and map pictures from [OpenStreetMap](https://www.openstreetmap.org/copyright).

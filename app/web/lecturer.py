@@ -1,0 +1,193 @@
+"""Lecturer pages: courses, room position, projector, live attendance."""
+from __future__ import annotations
+
+import io
+import re
+import secrets
+
+import qrcode
+from flask import Blueprint, abort, current_app, g, jsonify, redirect, render_template, request, send_file, url_for
+
+from app.services.attendance import PERIOD_MS, code_of
+from app.errors import UserError
+from app.services.class_list import read_class_list
+from app.services.export import course_workbook
+from app.services.location import RADIUS_M, Position
+from app.web.context import accounts, attendance, check_ins, courses, login_required, now
+
+bp = Blueprint("lecturer", __name__, url_prefix="/lecturer")
+AHEAD_MS = 8000  # codes sent in advance to the projector, so a slow request never freezes the animation
+
+
+def _course(course_id: int):
+    return courses().get(course_id, g.user["id"]) or abort(404)
+
+
+def _session(session_id: int):
+    return courses().session(session_id, g.user["id"]) or abort(404)
+
+
+def qr_rows(text: str) -> list[str]:
+    qr = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_L, border=0)
+    qr.add_data(text)
+    qr.make(fit=True)
+    return ["".join("1" if cell else "0" for cell in row) for row in qr.get_matrix()]
+
+
+@bp.get("/")
+@login_required("lecturer")
+def home():
+    return render_template("lecturer/home.html", courses=courses().of_lecturer(g.user["id"]))
+
+
+@bp.post("/courses")
+@login_required("lecturer")
+def add_course():
+    name = " ".join(request.form.get("name", "").split())[:80]
+    if not name:
+        return redirect(url_for(".home"))
+    return redirect(url_for(".course", course_id=courses().add(g.user["id"], name)))
+
+
+@bp.get("/courses/<int:course_id>")
+@login_required("lecturer")
+def course(course_id: int):
+    found = _course(course_id)
+    sessions = courses().sessions(course_id)
+    current = next((s for s in sessions if s["closed_at"] is None), None)
+    return render_template("lecturer/course.html", course=found, sessions=sessions, current=current, radius=RADIUS_M)
+
+
+@bp.post("/courses/<int:course_id>/location")
+@login_required("lecturer")
+def set_location(course_id: int):
+    _course(course_id)
+    try:
+        raw = {"lat": float(request.form["lat"]), "lon": float(request.form["lon"]), "accuracy": 0}
+    except (KeyError, ValueError):
+        abort(400)
+    room = Position.parse(raw) or abort(400)
+    courses().set_location(course_id, "check" in request.form, room.lat, room.lon)
+    return redirect(url_for(".course", course_id=course_id, saved=1))
+
+
+def _students_page(course_id: int, message: str = "", good: bool = True):
+    return render_template("lecturer/students.html", course=_course(course_id), students=courses().students(course_id), message=message,
+                           good=good, domain=current_app.config["STUDENT_DOMAIN"]), 200 if good else 400
+
+
+@bp.get("/courses/<int:course_id>/students")
+@login_required("lecturer")
+def students(course_id: int):
+    return _students_page(course_id)
+
+
+@bp.post("/courses/<int:course_id>/students")
+@login_required("lecturer")
+def import_students(course_id: int):
+    _course(course_id)
+    request.max_content_length = 2 * 1024 * 1024
+    file = request.files.get("file")
+    data = (file.read() if file else b"") or request.form.get("text", "").encode()
+    domain = current_app.config["STUDENT_DOMAIN"]
+    try:
+        found, skipped = read_class_list(data, domain)
+    except UserError as problem:
+        return _students_page(course_id, str(problem), good=False)
+    if not found:
+        return _students_page(course_id, f"No e-mail ending in @{domain} was found.", good=False)
+    courses().add_to_list(course_id, found)
+    message = f"{len(found)} student{'' if len(found) == 1 else 's'} on the list."
+    if skipped:
+        message += f" Lines without a university e-mail, skipped: {', '.join(map(str, skipped[:20]))}{'...' if len(skipped) > 20 else ''}."
+    return _students_page(course_id, message)
+
+
+@bp.post("/courses/<int:course_id>/students/<any(remove, free):action>")
+@login_required("lecturer")
+def change_student(course_id: int, action: str):
+    _course(course_id)
+    student = next((s for s in courses().students(course_id) if s["email"] == request.form.get("email")), None) or abort(404)
+    if action == "remove":
+        courses().remove_from_list(course_id, student["email"])
+        return _students_page(course_id, f"{student['name']} is no longer on the list.")
+    accounts().free_student(student["email"])
+    return _students_page(course_id, f"The account of {student['name']} was deleted. They can sign up again; attendance is kept.")
+
+
+@bp.get("/courses/<int:course_id>/attendance.xlsx")
+@login_required("lecturer")
+def export(course_id: int):
+    found = _course(course_id)
+    rolls = [(session, check_ins().roll(session)) for session in reversed(courses().sessions(course_id))]
+    name = re.sub(r'[\\/:*?"<>|\x00-\x1f]', " ", found["name"])
+    return send_file(io.BytesIO(course_workbook(rolls)), as_attachment=True, download_name=f"Attendance - {name}.xlsx",
+                     mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+
+
+@bp.post("/courses/<int:course_id>/start")
+@login_required("lecturer")
+def start(course_id: int):
+    session_id = courses().open_session(_course(course_id), secrets.token_hex(32), now())
+    return redirect(url_for(".projector", session_id=session_id))
+
+
+@bp.post("/sessions/<int:session_id>/close")
+@login_required("lecturer")
+def close(session_id: int):
+    _session(session_id)
+    courses().close_session(session_id, now())
+    return redirect(url_for(".session_page", session_id=session_id))
+
+
+@bp.get("/sessions/<int:session_id>/projector")
+@login_required("lecturer")
+def projector(session_id: int):
+    session = _session(session_id)
+    if session["closed_at"] is not None:
+        return redirect(url_for(".session_page", session_id=session_id))
+    return render_template("lecturer/projector.html", session=session, address=_public_url())
+
+
+def _public_url() -> str:
+    return current_app.config["PUBLIC_URL"] or request.host_url.rstrip("/")
+
+
+@bp.get("/sessions/<int:session_id>/frames")
+@login_required("lecturer")
+def frames(session_id: int):
+    """The next codes. Only the lecturer of the course can read them."""
+    session = _session(session_id)
+    if session["closed_at"] is not None:
+        return jsonify(closed=True)
+    code, now_ms = code_of(session), now() * 1000
+    first = code.slot_at(now_ms)
+    return jsonify(now_ms=now_ms, period_ms=PERIOD_MS, present=check_ins().present_count(session_id), frames=[
+        {"slot": slot, "rows": qr_rows(f"{_public_url()}/s/{session_id}?k={code.code(slot)}")}
+        for slot in range(first, first + AHEAD_MS // PERIOD_MS)])
+
+
+@bp.get("/sessions/<int:session_id>")
+@login_required("lecturer")
+def session_page(session_id: int):
+    return render_template("lecturer/session.html", session=_session(session_id))
+
+
+@bp.get("/sessions/<int:session_id>/live")
+@login_required("lecturer")
+def live(session_id: int):
+    session = _session(session_id)
+    return jsonify(closed=session["closed_at"] is not None, students=[dict(row) for row in check_ins().roll(session)])
+
+
+@bp.post("/sessions/<int:session_id>/students")
+@login_required("lecturer")
+def decide(session_id: int):
+    body = request.get_json()
+    present = body.get("present") if isinstance(body, dict) else None
+    email = body.get("email") if isinstance(body, dict) else None
+    if not isinstance(present, bool) or not isinstance(email, str):
+        abort(400)
+    if not attendance().decide(_session(session_id), email, present):
+        abort(404)
+    return jsonify(ok=True)

@@ -1,0 +1,11 @@
+{% extends "shared/base.html" %}
+{% block title %}My courses - HereOrNot{% endblock %}
+{% block content %}
+<h1>My courses</h1>
+{% for course in courses %}
+<a class="card row" href="{{ url_for('.course', course_id=course.id) }}"><strong dir="auto">{{ course.name }}</strong>
+<span>{{ course.students }} student{{ "" if course.students == 1 else "s" }}{% if course.open_session %} <b class="tag present">Session open</b>{% endif %}</span></a>
+{% else %}<p>No course yet. Add your first one.</p>{% endfor %}
+<form class="card inline" method="post" action="{{ url_for('.add_course') }}">
+<label>New course <input name="name" required maxlength="80" dir="auto" placeholder="Intro to Software Engineering"></label><button>Add</button></form>
+{% endblock %}

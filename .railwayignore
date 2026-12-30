@@ -1,0 +1,10 @@
+# Never uploaded: local accounts, secret key, test certificates, tools
+instance/
+.env
+.venv/
+prototypes/
+tests/
+docs/
+__pycache__/
+.pytest_cache/
+.DS_Store

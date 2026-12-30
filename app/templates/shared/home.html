@@ -1,0 +1,9 @@
+{% extends "shared/base.html" %}
+{% block content %}
+<div class="narrow">
+<h1>Who is in class?</h1>
+<p>Students scan a moving code on the screen. The attendance list fills itself.</p>
+<a class="button" href="{{ url_for('public.log_in', role='student') }}">I am a student</a>
+<a class="button second" href="{{ url_for('public.log_in', role='lecturer') }}">I am a lecturer</a>
+</div>
+{% endblock %}
