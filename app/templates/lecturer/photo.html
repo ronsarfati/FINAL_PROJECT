@@ -1,6 +1,6 @@
 {% extends "shared/base.html" %}
 {% block title %}Class photo - {{ session.course }}{% endblock %}
-{% block body %}data-session="{{ url_for('.session_page', session_id=session.id) }}" data-present="{{ present }}"{% endblock %}
+{% block body %}data-session="{{ url_for('.session_page', session_id=session.id) }}" {% if session.has_photo %}data-kept="1"{% endif %}{% endblock %}
 {% block content %}
 <p><a href="{{ url_for('.session_page', session_id=session.id) }}">Attendance list</a></p>
 <h1>Class photo</h1>
@@ -12,8 +12,11 @@
 <p>Someone was missed? <b>Tap the person</b> to add them. Tap a green frame to remove it.</p>
 <div class="actions"><button type="button" class="second" id="wider" aria-label="Zoom out">&minus;</button><button type="button" class="second" id="closer" aria-label="Zoom in">+</button>
 <button type="button" class="second" id="undo" disabled>Undo</button></div>
-<div id="view" tabindex="0" aria-label="Class photo"><div id="sheet"><canvas id="picture"></canvas><svg id="frames" aria-hidden="true"></svg></div></div>
+<div id="view" tabindex="0" aria-label="Class photo"><div id="sheet"><canvas id="picture"></canvas><svg id="frames" class="frames" aria-hidden="true"></svg></div></div>
+<details class="delete"><summary>Delete this photo</summary>
+<form method="post" action="{{ url_for('.delete_photo', session_id=session.id) }}"><p>The photo is erased for good. The number of people stays.</p><button class="second">Delete the photo</button></form></details>
 </div>
-<p class="hint">The photo is never saved. Only the number is kept.</p>
+<p class="hint">The photo is kept with this session. Only you can see it.</p>
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='js/photo.js') }}"></script>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/frames.js') }}"></script>
+<script src="{{ url_for('static', filename='js/photo.js') }}"></script>{% endblock %}

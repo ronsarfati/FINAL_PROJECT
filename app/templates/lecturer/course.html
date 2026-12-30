@@ -37,7 +37,7 @@
 </section>
 <section class="card">
 <h2>Sessions</h2>
-{% for s in sessions %}<a class="row line" href="{{ url_for('.session_page', session_id=s.id) }}"><span>{{ s.opened_at | when }}</span><span>{{ s.present }} present</span></a>
+{% for s in sessions %}<a class="row line" href="{{ url_for('.session_page', session_id=s.id) }}"><span>{{ s.opened_at | when }}</span><span>{{ s.present }} present{% if s.heads is not none %}, {{ s.heads }} on the photo{% endif %}</span></a>
 {% else %}<p>No session yet.</p>{% endfor %}
 {% if sessions %}<p><a class="button second" href="{{ url_for('.export', course_id=course.id) }}">Download Excel file</a></p>{% endif %}
 </section>

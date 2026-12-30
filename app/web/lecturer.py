@@ -2,11 +2,12 @@
 from __future__ import annotations
 
 import io
+import json
 import re
 import secrets
 
 import qrcode
-from flask import Blueprint, abort, current_app, g, jsonify, redirect, render_template, request, send_file, url_for
+from flask import Blueprint, Response, abort, current_app, g, jsonify, redirect, render_template, request, send_file, url_for
 
 from app.adapters.face_finder import find_faces
 from app.services.attendance import PERIOD_MS, code_of
@@ -18,6 +19,7 @@ from app.web.context import accounts, attendance, check_ins, courses, login_requ
 
 bp = Blueprint("lecturer", __name__, url_prefix="/lecturer")
 MAX_PHOTO = 5 * 1024 * 1024
+MAX_FRAMES = 512 * 1024
 AHEAD_MS = 8000  # codes sent in advance to the projector, so a slow request never freezes the animation
 
 
@@ -180,7 +182,7 @@ def session_page(session_id: int):
 def live(session_id: int):
     session = _session(session_id)
     return jsonify(closed=session["closed_at"] is not None, students=[dict(row) for row in check_ins().roll(session)],
-                   photo=None if session["heads"] is None else {"heads": session["heads"], "found": session["heads_found"], "at": session["heads_at"]})
+                   photo=None if session["heads"] is None else {"heads": session["heads"], "found": session["heads_found"], "at": session["heads_at"], "kept": bool(session["has_photo"])})
 
 
 @bp.get("/sessions/<int:session_id>/photo")
@@ -189,29 +191,64 @@ def photo(session_id: int):
     return render_template("lecturer/photo.html", session=_session(session_id), present=check_ins().present_count(session_id))
 
 
+@bp.get("/sessions/<int:session_id>/photo.jpg")
+@login_required("lecturer")
+def photo_file(session_id: int):
+    _session(session_id)
+    kept = courses().photo(session_id) or abort(404)
+    return Response(kept["jpeg"], mimetype="image/jpeg")
+
+
+@bp.get("/sessions/<int:session_id>/faces")
+@login_required("lecturer")
+def kept_faces(session_id: int):
+    session = _session(session_id)
+    kept = courses().photo(session_id) or abort(404)
+    return jsonify(frames=json.loads(kept["frames"]), found=session["heads_found"], at=session["heads_at"])
+
+
 @bp.post("/sessions/<int:session_id>/faces")
 @login_required("lecturer")
 def faces(session_id: int):
-    """Where the faces are on the photo sent as the request body. The photo is dropped with the request."""
+    """Find the faces on the photo sent as the request body, and keep both with the session."""
     _session(session_id)
     request.max_content_length = MAX_PHOTO
+    jpeg = request.get_data()
     try:
-        return jsonify(faces=find_faces(request.get_data()))
+        frames = [[*box, 0] for box in find_faces(jpeg)]
     except UserError as problem:
         return jsonify(error=str(problem)), 400
+    taken_at = now()
+    courses().save_photo(session_id, jpeg, frames, taken_at)
+    return jsonify(frames=frames, found=len(frames), at=taken_at)
+
+
+def _is_frame(value) -> bool:
+    return (isinstance(value, list) and len(value) == 5 and all(type(n) in (int, float) and -1 <= n <= 2 for n in value)
+            and value[4] in (0, 1))
 
 
 @bp.post("/sessions/<int:session_id>/heads")
 @login_required("lecturer")
-def save_heads(session_id: int):
-    """The count shown on the photo, after the lecturer's corrections."""
+def correct_faces(session_id: int):
+    """The frames after the lecturer's corrections: their number is the number of people."""
     _session(session_id)
+    request.max_content_length = MAX_FRAMES
     body = request.get_json()
-    counts = [body.get("heads"), body.get("found")] if isinstance(body, dict) else []
-    if not counts or not all(type(n) is int and 0 <= n <= 5000 for n in counts):
+    frames, taken_at = (body.get("frames"), body.get("at")) if isinstance(body, dict) else (None, None)
+    if not isinstance(frames, list) or len(frames) > 5000 or not all(map(_is_frame, frames)) or type(taken_at) not in (int, float):
         abort(400)
-    courses().set_heads(session_id, *counts, now())
+    if not courses().correct_frames(session_id, frames, taken_at):
+        abort(409)
     return jsonify(ok=True)
+
+
+@bp.post("/sessions/<int:session_id>/photo/delete")
+@login_required("lecturer")
+def delete_photo(session_id: int):
+    _session(session_id)
+    courses().delete_photo(session_id)
+    return redirect(url_for(".session_page", session_id=session_id))
 
 
 @bp.post("/sessions/<int:session_id>/students")

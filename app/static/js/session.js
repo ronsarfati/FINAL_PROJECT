@@ -34,6 +34,9 @@ function show(students) {
   const count = status => students.filter(s => s.status === status).length;
   $("present").textContent = count("present");
   $("review").textContent = count("review");
+  const byHand = students.filter(s => s.status === "present" && s.reason === "lecturer").length;
+  $("by_hand").textContent = byHand;
+  $("scanned").textContent = count("present") - byHand;
   $("missing").textContent = students.length - count("present") - count("review");
   $("empty").hidden = students.length > 0;
 
@@ -59,13 +62,18 @@ function show(students) {
   }));
 }
 
-function showPhoto(photo, present) {
+async function showPhoto(photo, present) {
   $("photo").hidden = !photo;
   if (!photo) return;
   const gap = photo.heads - present, people = Math.abs(gap) === 1 ? "person" : "people";
   const result = gap === 0 ? "The two numbers match." : gap > 0 ? `${gap} more ${people} on the photo: some may not have scanned.`
     : `${-gap} ${people} missing on the photo: check who is really here.`;
-  $("photo").textContent = `Class photo at ${time(photo.at)}: ${photo.heads} counted, ${present} present. ${result}`;
+  $("compare").textContent = `Class photo at ${time(photo.at)}: ${photo.heads} counted, ${present} present. ${result}`;
+  $("kept").hidden = !photo.kept;
+  if (!photo.kept) return;
+  const address = `${URL_}/photo.jpg?${photo.at}`; // a new photo has a new address
+  if ($("picture").getAttribute("src") !== address) $("picture").src = address;
+  try { drawFrames($("frames"), (await (await fetch(`${URL_}/faces`)).json()).frames); } catch { /* the photo stays, without frames */ }
 }
 
 async function load() {

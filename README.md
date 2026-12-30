@@ -19,11 +19,13 @@ Productization of Ex2: from a classroom demo to an attendance tool lecturers can
 The lecturer can always correct the list, and download it as an Excel file. Location can be turned off for a course.
 
 **Class photo.** The lecturer takes one photo of the room. The faces found get a green frame; a tap adds a missed person or
-removes a mistake. The count is compared with the number of students present. Someone fully hidden cannot be seen.
+removes a mistake. The count is compared with the number of students present.
+The photo, its frames and the numbers stay on the page of that session, so the lecturer can look at a past day. Someone fully hidden cannot be seen.
 
 **Privacy.** Stored about a student: name, university e-mail, password hash, attendance, a rounded distance to the room, and
 a random number identifying the browser. The student's position itself is never stored.
-Class photos are never stored either, only the number of people; faces are located, never recognised.
+One class photo per session is stored, visible only to the lecturer of the course, who can delete it. The browser sends a
+smaller copy without the place or date hidden in the file. Faces are located, never recognised.
 
 **Known limits.** A live video call from someone near the room still works. A phone can be made to report a false location.
 E-mails are not verified yet: someone can sign up with a classmate's address (the lecturer can then delete that account).

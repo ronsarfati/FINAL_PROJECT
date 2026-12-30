@@ -3,7 +3,7 @@ const $ = id => document.getElementById(id);
 const URL_ = document.body.dataset.session;
 const SHOWN = 3600, SENT = 2000; // pixels: sharp on this screen, lighter for the server
 const canvas = $("picture");
-let frames = [], found = 0, history = [], zoom = 1, saving = Promise.resolve();
+let frames = [], found = 0, history = [], zoom = 1, takenAt = 0, saving = Promise.resolve();
 
 function say(text, kind = "") { $("status").textContent = text; $("status").className = `status ${kind}`; }
 
@@ -14,31 +14,25 @@ function draw(picture, target, side) {
   target.getContext("2d").drawImage(picture, 0, 0, target.width, target.height);
 }
 
-/* Frames are fractions of the picture: [x, y, width, height]. */
 function show() {
-  const {width, height} = canvas, svg = $("frames");
-  svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
-  svg.replaceChildren(...frames.map(([x, y, w, h]) => {
-    const box = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-    for (const [name, value] of Object.entries({x: x * width, y: y * height, width: w * width, height: h * height})) box.setAttribute(name, value);
-    return box;
-  }));
+  drawFrames($("frames"), frames);
   $("heads").textContent = frames.length;
-  const added = frames.filter(f => f.added).length, removed = found - (frames.length - added);
+  const added = frames.filter(f => f[4]).length, removed = found - (frames.length - added);
   $("detail").textContent = [`${found} found`, added && `${added} added`, removed && `${removed} removed`].filter(Boolean).join(", ");
   $("undo").disabled = !history.length;
 }
 
 /* One save after the other, so that the last count always wins. */
 function save() {
-  const body = JSON.stringify({heads: frames.length, found});
+  const body = JSON.stringify({frames, at: takenAt});
   say("Saving...");
   saving = saving.then(async () => {
     try {
       const response = await fetch(`${URL_}/heads`, {method: "POST", headers: {"Content-Type": "application/json"}, body});
+      if (response.status === 409) return void say("This photo was deleted or replaced. Reload the page.", "no");
       if (!response.ok) throw new Error();
-      say("Count saved.", "ok");
-    } catch { say("The count was not saved. Check the connection, then tap again.", "no"); }
+      say("Saved.", "ok");
+    } catch { say("Not saved. Check the connection, then tap again.", "no"); }
   });
 }
 
@@ -48,7 +42,7 @@ function change(next) { history.push(frames); frames = next; show(); save(); }
 function frameAt(x, y) {
   const near = [...frames].sort((a, b) => Math.hypot(a[0] - x, a[1] - y) - Math.hypot(b[0] - x, b[1] - y)).slice(0, 3).sort((a, b) => a[2] - b[2]);
   const [, , w, h] = near.length ? near[near.length >> 1] : [0, 0, .04, .05 * canvas.width / canvas.height];
-  return Object.assign([x - w / 2, y - h / 2, w, h], {added: true});
+  return [...[x - w / 2, y - h / 2, w, h].map(v => Math.round(v * 1e5) / 1e5), 1];
 }
 
 $("frames").onclick = event => {
@@ -82,6 +76,13 @@ function showGroup() {
 $("closer").onclick = () => setZoom(zoom * 1.6);
 $("wider").onclick = () => setZoom(zoom / 1.6);
 
+function open(answer) {
+  frames = answer.frames; found = answer.found; takenAt = answer.at; history = [];
+  $("result").hidden = false; $("intro").hidden = true;
+  $("pick").firstChild.textContent = "Take another photo";
+  showGroup(); show();
+}
+
 $("file").onchange = async () => {
   const file = $("file").files[0];
   $("file").value = ""; // the same photo can be chosen again
@@ -100,11 +101,25 @@ $("file").onchange = async () => {
     if (response.status === 401) return void location.assign("/lecturer/login");
     const answer = await response.json();
     if (!response.ok) throw new Error(answer.error);
-    frames = answer.faces; found = frames.length; history = [];
-    $("result").hidden = false; $("intro").hidden = true;
-    $("pick").firstChild.textContent = "Take another photo";
-    showGroup(); show(); save();
+    open(answer);
+    say("Saved.", "ok");
   } catch (problem) {
     say(problem instanceof TypeError || problem instanceof SyntaxError ? "No connection. Try again." : problem.message, "no");
   } finally { $("pick").classList.remove("off"); $("file").disabled = false; }
 };
+
+/* The photo already kept for this session can still be corrected. */
+async function reopen() {
+  say("Opening the photo...");
+  try {
+    const [picture, answer] = await Promise.all([`${URL_}/photo.jpg`, `${URL_}/faces`].map(async (url, i) => {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error();
+      return i ? response.json() : createImageBitmap(await response.blob());
+    }));
+    draw(picture, canvas, SHOWN);
+    open(answer);
+    say("");
+  } catch { say("The photo could not be opened. Reload the page.", "no"); }
+}
+if (document.body.dataset.kept) reopen();

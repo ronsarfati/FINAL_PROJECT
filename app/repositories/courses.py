@@ -1,6 +1,7 @@
 """Courses and their class sessions. Every read by a lecturer names the lecturer: nobody sees another one's course."""
 from __future__ import annotations
 
+import json
 import sqlite3
 
 
@@ -55,14 +56,34 @@ class CourseRepository:
         with self._db:
             self._db.execute("UPDATE sessions SET closed_at = ? WHERE id = ? AND closed_at IS NULL", (now, session_id))
 
-    def set_heads(self, session_id: int, heads: int, found: int, now: float) -> None:
+    def save_photo(self, session_id: int, jpeg: bytes, frames: list[list[float]], now: float) -> None:
+        """Keep the class photo with the faces found on it. A new photo replaces the previous one."""
         with self._db:
-            self._db.execute("UPDATE sessions SET heads = ?, heads_found = ?, heads_at = ? WHERE id = ?", (heads, found, now, session_id))
+            self._db.execute("INSERT OR REPLACE INTO photos VALUES (?, ?, ?)", (session_id, jpeg, json.dumps(frames)))
+            self._db.execute("UPDATE sessions SET heads = ?, heads_found = ?, heads_at = ? WHERE id = ?", (len(frames), len(frames), now, session_id))
+
+    def correct_frames(self, session_id: int, frames: list[list[float]], taken_at: float) -> bool:
+        """False when that photo was deleted or replaced in the meantime."""
+        with self._db:
+            changed = self._db.execute("UPDATE photos SET frames = ? WHERE session_id = ? AND ? = (SELECT heads_at FROM sessions WHERE id = session_id)",
+                                       (json.dumps(frames), session_id, taken_at)).rowcount
+            if changed:
+                self._db.execute("UPDATE sessions SET heads = ? WHERE id = ?", (len(frames), session_id))
+        return changed == 1
+
+    def photo(self, session_id: int) -> sqlite3.Row | None:
+        return self._db.execute("SELECT jpeg, frames FROM photos WHERE session_id = ?", (session_id,)).fetchone()
+
+    def delete_photo(self, session_id: int) -> None:
+        """The number of people stays."""
+        with self._db:
+            self._db.execute("DELETE FROM photos WHERE session_id = ?", (session_id,))
+        self._db.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchall()  # no copy left in the journal either
 
     def session(self, session_id: int, lecturer_id: int | None = None) -> sqlite3.Row | None:
         """With a lecturer: only if the course is theirs."""
         return self._db.execute(
-            "SELECT s.*, c.name AS course, c.lecturer_id FROM sessions s JOIN courses c ON c.id = s.course_id"
+            "SELECT s.*, c.name AS course, c.lecturer_id, EXISTS (SELECT 1 FROM photos p WHERE p.session_id = s.id) AS has_photo FROM sessions s JOIN courses c ON c.id = s.course_id"
             " WHERE s.id = ? AND (? IS NULL OR c.lecturer_id = ?)", (session_id, lecturer_id, lecturer_id)).fetchone()
 
     def sessions(self, course_id: int) -> list[sqlite3.Row]:

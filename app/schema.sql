@@ -39,9 +39,15 @@ CREATE TABLE IF NOT EXISTS sessions (
     closed_at REAL,
     lat REAL,                            -- copied from the course; empty = location not checked
     lon REAL,
-    heads INTEGER,                       -- people counted on the class photo; the photo itself is never stored
+    heads INTEGER,                       -- people counted on the class photo; kept if the photo is deleted
     heads_found INTEGER,                 -- how many of them the detection found, before the lecturer's corrections
     heads_at REAL
+);
+-- At most one class photo per session, for the lecturer of the course only.
+CREATE TABLE IF NOT EXISTS photos (
+    session_id INTEGER PRIMARY KEY REFERENCES sessions (id),
+    jpeg BLOB NOT NULL,
+    frames TEXT NOT NULL                 -- JSON: [x, y, width, height, 1 if added by the lecturer], fractions of the picture
 );
 CREATE UNIQUE INDEX IF NOT EXISTS one_open_session ON sessions (course_id) WHERE closed_at IS NULL;
 -- One line per student and session. A student's position is never stored, only a rounded distance.
