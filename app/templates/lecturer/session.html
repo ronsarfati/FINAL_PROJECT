@@ -9,10 +9,12 @@
 {% if session.closed_at is none %}<div class="actions"><a class="button second" href="{{ url_for('.projector', session_id=session.id) }}">Show the code</a>
 <a class="button second" href="{{ url_for('.photo', session_id=session.id) }}">Class photo</a>
 <a class="button second" href="{{ url_for('.polls_page', session_id=session.id) }}">Polls</a>
+<a class="button second" href="{{ url_for('.comments_page', session_id=session.id) }}">Comments<span id="comments"></span></a>
 <form method="post" action="{{ url_for('.close', session_id=session.id) }}"><button class="second">End session</button></form></div>
 {% else %}<p class="note">This session has ended. You can still correct the list.</p>
 <div class="actions"><a class="button second" href="{{ url_for('.photo', session_id=session.id) }}">Class photo</a>
-<a class="button second" href="{{ url_for('.polls_page', session_id=session.id) }}">Polls</a></div>{% endif %}
+<a class="button second" href="{{ url_for('.polls_page', session_id=session.id) }}">Polls</a>
+<a class="button second" href="{{ url_for('.comments_page', session_id=session.id) }}">Comments<span id="comments"></span></a></div>{% endif %}
 <p id="warn" class="note bad" role="alert" hidden>Connection to the server lost. Trying again...</p>
 <div id="photo" class="card day" hidden>
 <a id="kept" href="{{ url_for('.photo', session_id=session.id) }}"><img id="picture" alt="Class photo"><svg id="frames" class="frames" aria-hidden="true"></svg></a>

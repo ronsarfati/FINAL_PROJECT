@@ -1,20 +1,16 @@
 {% extends "shared/base.html" %}
+{% from "shared/menu.html" import tile %}
 {% block content %}
 <div class="narrow">
 <h1>Hello <span dir="auto">{{ g.user.name.split()[0] }}</span></h1>
-<section id="now" class="card" hidden>
-<p class="hint">In class now: <span id="course" dir="auto"></span></p>
-<h2 id="question" dir="auto"></h2>
-<p id="wait">You are checked in. Questions from your lecturer appear here.</p>
-<p id="note" role="status"></p>
-<div id="answers"></div>
-</section>
-<a class="button big" href="{{ url_for('.scan') }}">Scan to check in</a>
-<h2>My attendance</h2>
-{% set words = {"present": "Present", "review": "Being checked", "refused": "Not accepted"} %}
-{% for h in history %}<div class="row line"><span><b dir="auto">{{ h.course }}</b><br><span class="hint">{{ h.opened_at | when }}</span></span><b class="tag {{ h.status }}">{{ words[h.status] }}</b></div>
-{% else %}<p>Nothing yet.</p>{% endfor %}
+<p id="where" class="note good" role="status" hidden>In class now: <b id="course" dir="auto"></b></p>
+<nav class="tiles" aria-label="Menu">
+{{ tile(url_for('.scan'), "scan", "Check in", "Scan the code in class") }}
+{{ tile(url_for('.poll_page'), "poll", "Polls", "Answer your lecturer", "poll") }}
+{{ tile(url_for('.comment_page'), "comment", "Comments", "Write to your lecturer") }}
+{{ tile(url_for('.history'), "list", "My attendance", "Your past classes") }}
+</nav>
 <p class="hint">Tip: add this page to your home screen to open it like an app.</p>
 </div>
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='js/class_now.js') }}"></script>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/class_now.js') }}"></script><script src="{{ url_for('static', filename='js/student_menu.js') }}"></script>{% endblock %}

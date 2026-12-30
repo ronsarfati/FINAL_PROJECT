@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import sqlite3
 
+IN_CLASS = "k.status IN ('present', 'review')"  # someone refused for being far away takes no part in polls or comments
+
 
 class CheckInRepository:
     def __init__(self, db: sqlite3.Connection) -> None:
@@ -45,7 +47,7 @@ class CheckInRepository:
 
     def in_class_count(self, session_id: int) -> int:
         """Those who can answer a poll: present, or waiting for the lecturer's decision."""
-        return self._db.execute("SELECT COUNT(*) FROM check_ins WHERE session_id = ? AND status IN ('present', 'review')", (session_id,)).fetchone()[0]
+        return self._db.execute(f"SELECT COUNT(*) FROM check_ins k WHERE session_id = ? AND {IN_CLASS}", (session_id,)).fetchone()[0]
 
     def of_student(self, email: str) -> list[sqlite3.Row]:
         return self._db.execute(

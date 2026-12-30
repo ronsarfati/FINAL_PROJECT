@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import sqlite3
 
-IN_CLASS = "k.status IN ('present', 'review')"  # someone refused for being far away cannot answer
+from app.repositories.check_ins import IN_CLASS
 
 
 class PollRepository:
@@ -62,7 +62,7 @@ class PollRepository:
             return None
         row = self._db.execute("SELECT * FROM polls WHERE session_id = ? ORDER BY id DESC LIMIT 1", (session["id"],)).fetchone()
         if row is None:
-            return {"course": session["name"], "poll": None}
+            return {"session": session["id"], "course": session["name"], "poll": None}
         poll = self._read(row)
         mine = self._db.execute("SELECT choice FROM votes WHERE poll_id = ? AND email = ?", (row["id"], email)).fetchone()
-        return {"course": session["name"], "poll": {**poll, "counts": None if poll["open"] else poll["counts"], "choice": mine["choice"] if mine else None}}
+        return {"session": session["id"], "course": session["name"], "poll": {**poll, "counts": None if poll["open"] else poll["counts"], "choice": mine["choice"] if mine else None}}

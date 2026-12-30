@@ -54,4 +54,8 @@ fieldset{border:0;padding:0;margin:14px 0}legend{font-weight:600;padding:0}field
 .bar progress{grid-column:1/-1;height:18px;margin:4px 0 0;appearance:none;border:0;border-radius:9px;overflow:hidden;background:#e3eae7}
 .bar progress::-webkit-progress-bar{background:#e3eae7}.bar progress::-webkit-progress-value{background:var(--main)}.bar progress::-moz-progress-bar{background:var(--main)}
 .question{font-size:1.3rem}.question h2{font-size:2rem;line-height:1.25}.question ul{padding-inline-start:28px}.question .hint{font-size:1.1rem}
-.answer{width:100%;min-height:56px;margin-top:10px}#now h2{margin-top:0}#now p{margin:.4em 0}
+.answer{width:100%;min-height:56px;margin-top:10px}#now h2{margin-top:0}#now p{margin:.4em 0}#now>label+button{width:100%}
+.comment p{margin:0 0 10px;font-size:1.25rem;overflow-wrap:anywhere;white-space:pre-line}.comment .hint{white-space:nowrap}.comment .actions{justify-content:end}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:14px 0 24px}
+.tile{display:flex;flex-direction:column;gap:2px;min-height:132px;padding:16px;background:#fff;border:1px solid var(--line);border-radius:14px;color:inherit;text-decoration:none}.tile:hover{border-color:var(--main)}
+.tile svg{width:36px;height:36px;margin-bottom:auto;fill:none;stroke:var(--main);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.tile b{margin-top:10px;font-size:1.1rem}.hint.new{color:var(--check);font-weight:700}

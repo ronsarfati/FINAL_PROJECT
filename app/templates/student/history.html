@@ -1,0 +1,11 @@
+{% extends "shared/base.html" %}
+{% block title %}My attendance - HereOrNot{% endblock %}
+{% block content %}
+<div class="narrow">
+<p><a href="{{ url_for('.home') }}">Menu</a></p>
+<h1>My attendance</h1>
+{% set words = {"present": "Present", "review": "Being checked", "refused": "Not accepted"} %}
+{% for h in history %}<div class="row line"><span><b dir="auto">{{ h.course }}</b><br><span class="hint">{{ h.opened_at | when }}</span></span><b class="tag {{ h.status }}">{{ words[h.status] }}</b></div>
+{% else %}<p>Nothing yet.</p>{% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "shared/base.html" %}
+{% block title %}Comments - {{ session.course }}{% endblock %}
+{% block body %}data-url="{{ url_for('.comments_page', session_id=session.id) }}"{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('.session_page', session_id=session.id) }}">Attendance list</a></p>
+<h1>Comments</h1>
+<p id="warn" class="note bad" role="alert" hidden>Connection to the server lost. Trying again...</p>
+<div id="waiting" aria-live="polite"></div>
+<p id="empty" class="note" hidden>{% if session.closed_at is none %}No comment waiting. New ones appear here by themselves.{% else %}No comment waiting.{% endif %}</p>
+<details id="old" class="delete" hidden><summary>Answered (<span id="count">0</span>)</summary><div id="answered"></div></details>
+<p class="hint">Comments are anonymous. Students who checked in write them in HereOrNot, under <b>Comments</b>, until the session ends.</p>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/comments.js') }}"></script>{% endblock %}

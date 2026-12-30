@@ -12,7 +12,7 @@ def test_student_in_class_is_present(world):
     session = world.start(dana)
     assert world.scan(noa, session) == ("present", "ok")
     assert world.roll(dana, session)["Noa Cohen"]["status"] == "present"
-    assert "Present" in noa.get("/student/").text
+    assert "Present" in noa.get("/student/attendance").text
 
 
 def test_student_at_home_is_refused_and_the_lecturer_is_told(world):

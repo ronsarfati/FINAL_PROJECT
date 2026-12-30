@@ -42,7 +42,7 @@ def room(world):
 
 def test_a_whole_poll(room):
     amit = room.student("Amit Bar", "amit@uni.example")
-    assert room.noa.get("/student/live").json == {"course": "OOP", "poll": None}
+    assert room.noa.get("/student/live").json == {"session": room.session, "course": "OOP", "poll": None}
     assert room.ask("Which topic next?", "Tests", "", "Design").status_code == 302
     poll = poll_of(room.noa)
     assert (poll["options"], poll["counts"], poll["choice"]) == (["Tests", "Design"], None, None)  # no result while it is open

@@ -9,6 +9,7 @@ from flask import abort, current_app, g, redirect, request, session, url_for
 from app.db import connect
 from app.repositories.accounts import AccountRepository
 from app.repositories.check_ins import CheckInRepository
+from app.repositories.comments import CommentRepository
 from app.repositories.courses import CourseRepository
 from app.repositories.polls import PollRepository
 from app.services.accounts import AccountService
@@ -39,6 +40,10 @@ def courses() -> CourseRepository:
 
 def check_ins() -> CheckInRepository:
     return CheckInRepository(db())
+
+
+def comments() -> CommentRepository:
+    return CommentRepository(db())
 
 
 def polls() -> PollRepository:

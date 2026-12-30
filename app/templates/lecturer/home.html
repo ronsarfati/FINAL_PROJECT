@@ -1,6 +1,18 @@
 {% extends "shared/base.html" %}
-{% block title %}My courses - HereOrNot{% endblock %}
+{% from "shared/menu.html" import tile %}
+{% block title %}Menu - HereOrNot{% endblock %}
 {% block content %}
+{% for course in courses if course.open_session %}
+<h2>In class now: <span dir="auto">{{ course.name }}</span></h2>
+<nav class="tiles" aria-label="{{ course.name }}">
+{% set waiting = comments[course.open_session] %}
+{{ tile(url_for('.projector', session_id=course.open_session), "scan", "Show the code", "For the big screen") }}
+{{ tile(url_for('.session_page', session_id=course.open_session), "list", "Attendance", "Who is here") }}
+{{ tile(url_for('.photo', session_id=course.open_session), "photo", "Class photo", "Count the people") }}
+{{ tile(url_for('.polls_page', session_id=course.open_session), "poll", "Polls", "Ask the class") }}
+{{ tile(url_for('.comments_page', session_id=course.open_session), "comment", "Comments", waiting ~ " waiting") }}
+</nav>
+{% endfor %}
 <h1>My courses</h1>
 {% for course in courses %}
 <a class="card row" href="{{ url_for('.course', course_id=course.id) }}"><strong dir="auto">{{ course.name }}</strong>

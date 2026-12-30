@@ -23,7 +23,7 @@
 <div class="actions"><button type="button" id="reveal" class="second">Show results now</button>
 <form method="post" action="{{ url_for('.end_poll', session_id=session.id) }}"><button>End the poll</button></form></div>
 </section>
-<p class="hint">Students who checked in answer on the HereOrNot home page of their phone. They see the results when you end the poll.</p>
+<p class="hint">Students who checked in answer in HereOrNot, under <b>Polls</b>. They see the results when you end the poll.</p>
 {% elif session.closed_at is none %}
 <section class="card">
 <h2>Ask a question</h2>

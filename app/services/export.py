@@ -1,4 +1,4 @@
-"""Excel file of a course: one sheet with everybody and every session, one with the details, one line per session, one with the polls."""
+"""Excel file of a course: one sheet with everybody and every session, one with the details, one line per session, polls, comments."""
 from __future__ import annotations
 
 import io
@@ -7,6 +7,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 from openpyxl import Workbook
+from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
@@ -29,6 +30,7 @@ def _local(timestamp: float) -> datetime:
 
 
 def _add(sheet, values: list) -> None:
+    values = [ILLEGAL_CHARACTERS_RE.sub("", value) if isinstance(value, str) else value for value in values]  # Excel refuses control characters
     sheet.append(values)
     for cell, value in zip(sheet[sheet.max_row], values):
         if isinstance(value, str):
@@ -49,8 +51,9 @@ def _finish(sheet, widths: list[int], frozen: str) -> None:
     sheet.auto_filter.ref = sheet.dimensions
 
 
-def course_workbook(rolls: list[tuple[sqlite3.Row, list[sqlite3.Row]]], polls: dict[int, list[dict]]) -> bytes:
-    """`rolls`: each session, oldest first, with its list of students. `polls`: by session number, newest first."""
+def course_workbook(rolls: list[tuple[sqlite3.Row, list[sqlite3.Row]]], polls: dict[int, list[dict]],
+                    comments: dict[int, list[sqlite3.Row]]) -> bytes:
+    """`rolls`: each session, oldest first, with its list of students. `polls` (newest first) and `comments`: by session number."""
     book = Workbook()
     summary, details, days = book.active, book.create_sheet("Details"), book.create_sheet("Sessions")
     summary.title = "Attendance"
@@ -87,6 +90,13 @@ def course_workbook(rolls: list[tuple[sqlite3.Row, list[sqlite3.Row]]], polls: d
             for option, votes in zip(poll["options"], poll["counts"]):
                 _add(questions, [_local(session["opened_at"]), poll["question"], option, votes])
     _finish(questions, [17, 60, 40, 8], "A2")
+
+    remarks = book.create_sheet("Comments")
+    _add(remarks, ["Session", "Time", "Comment", "Answered"])
+    for session, _ in rolls:
+        for comment in comments[session["id"]]:
+            _add(remarks, [_local(session["opened_at"]), _local(comment["at"]), comment["text"], "Yes" if comment["answered"] else ""])
+    _finish(remarks, [17, 17, 90, 10], "A2")
 
     file = io.BytesIO()
     book.save(file)

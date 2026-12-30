@@ -1,0 +1,15 @@
+{% extends "shared/base.html" %}
+{% block title %}Comments - HereOrNot{% endblock %}
+{% block content %}
+<div class="narrow">
+<p><a href="{{ url_for('.home') }}">Menu</a></p>
+<h1>Comments</h1>
+{% include "student/check_in_first.html" %}
+<form id="now" class="card" hidden>
+<p class="hint">In class now: <span id="course" dir="auto"></span></p>
+<label>Something to ask or say?<textarea id="text" rows="3" maxlength="500" dir="auto" required></textarea></label>
+<button>Send to the lecturer</button>
+<p id="sent" class="hint" role="status">Anonymous: your lecturer sees the text, not your name.</p></form>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/class_now.js') }}"></script><script src="{{ url_for('static', filename='js/student_comment.js') }}"></script>{% endblock %}

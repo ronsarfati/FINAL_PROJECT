@@ -12,6 +12,7 @@
 <p class="address">{{ address }}</p>
 <div class="actions"><a class="button second" target="attendance" href="{{ url_for('.session_page', session_id=session.id) }}">Attendance list</a>
 <a class="button second" target="attendance" href="{{ url_for('.polls_page', session_id=session.id) }}">Polls</a>
+<a class="button second" target="attendance" href="{{ url_for('.comments_page', session_id=session.id) }}">Comments</a>
 <form method="post" action="{{ url_for('.close', session_id=session.id) }}"><button class="second">End session</button></form></div>
 </aside>
 <script src="{{ url_for('static', filename='js/projector.js') }}"></script></body></html>

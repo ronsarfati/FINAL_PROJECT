@@ -16,7 +16,7 @@ from app.services.class_list import read_class_list
 from app.services.export import course_workbook
 from app.services.location import RADIUS_M, Position
 from app.services.polls import MAX_OPTIONS, read_poll
-from app.web.context import accounts, attendance, check_ins, courses, login_required, now, polls
+from app.web.context import accounts, attendance, check_ins, comments, courses, login_required, now, polls
 
 bp = Blueprint("lecturer", __name__, url_prefix="/lecturer")
 MAX_PHOTO = 5 * 1024 * 1024
@@ -42,7 +42,9 @@ def qr_rows(text: str) -> list[str]:
 @bp.get("/")
 @login_required("lecturer")
 def home():
-    return render_template("lecturer/home.html", courses=courses().of_lecturer(g.user["id"]))
+    mine = courses().of_lecturer(g.user["id"])
+    waiting = {course["open_session"]: comments().waiting(course["open_session"]) for course in mine if course["open_session"]}
+    return render_template("lecturer/home.html", courses=mine, comments=waiting)
 
 
 @bp.post("/courses")
@@ -126,7 +128,9 @@ def export(course_id: int):
     found = _course(course_id)
     rolls = [(session, check_ins().roll(session)) for session in reversed(courses().sessions(course_id))]
     name = re.sub(r'[\\/:*?"<>|\x00-\x1f]', " ", found["name"])
-    return send_file(io.BytesIO(course_workbook(rolls, {session["id"]: polls().of_session(session["id"]) for session, _ in rolls})), as_attachment=True, download_name=f"Attendance - {name}.xlsx",
+    book = course_workbook(rolls, {session["id"]: polls().of_session(session["id"]) for session, _ in rolls},
+                           {session["id"]: comments().of_session(session["id"]) for session, _ in rolls})
+    return send_file(io.BytesIO(book), as_attachment=True, download_name=f"Attendance - {name}.xlsx",
                      mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 
 
@@ -144,6 +148,7 @@ def close(session_id: int):
     polls().close(session_id, now())
     courses().close_session(session_id, now())
     polls().close(session_id, now())  # one asked from another tab in between
+    comments().forget_authors(session_id)
     return redirect(url_for(".session_page", session_id=session_id))
 
 
@@ -185,7 +190,8 @@ def session_page(session_id: int):
 def live(session_id: int):
     session = _session(session_id)
     return jsonify(closed=session["closed_at"] is not None, students=[dict(row) for row in check_ins().roll(session)],
-                   photo=None if session["heads"] is None else {"heads": session["heads"], "found": session["heads_found"], "at": session["heads_at"], "kept": bool(session["has_photo"])})
+                   photo=None if session["heads"] is None else {"heads": session["heads"], "found": session["heads_found"], "at": session["heads_at"], "kept": bool(session["has_photo"])},
+                   comments=comments().waiting(session_id))
 
 
 @bp.get("/sessions/<int:session_id>/photo")
@@ -314,3 +320,27 @@ def delete_poll(session_id: int, poll_id: int):
     _session(session_id)
     polls().delete(session_id, poll_id)
     return redirect(url_for(".polls_page", session_id=session_id))
+
+
+@bp.get("/sessions/<int:session_id>/comments")
+@login_required("lecturer")
+def comments_page(session_id: int):
+    return render_template("lecturer/comments.html", session=_session(session_id))
+
+
+@bp.get("/sessions/<int:session_id>/comments/live")
+@login_required("lecturer")
+def comments_live(session_id: int):
+    _session(session_id)
+    return jsonify([dict(row) for row in comments().of_session(session_id)])
+
+
+@bp.post("/sessions/<int:session_id>/comments/<int:comment_id>/<any(answer, reopen, delete):action>")
+@login_required("lecturer")
+def change_comment(session_id: int, comment_id: int, action: str):
+    _session(session_id)
+    if action == "delete":
+        comments().delete(session_id, comment_id)
+    else:
+        comments().set_answered(session_id, comment_id, action == "answer")
+    return jsonify(ok=True)

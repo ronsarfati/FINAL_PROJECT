@@ -82,3 +82,13 @@ CREATE TABLE IF NOT EXISTS votes (
     choice INTEGER NOT NULL,
     PRIMARY KEY (poll_id, email)
 );
+-- Remarks sent to the lecturer during a session. The e-mail only limits how often one student writes; it is erased when the session ends.
+CREATE TABLE IF NOT EXISTS comments (
+    id INTEGER PRIMARY KEY,
+    session_id INTEGER NOT NULL REFERENCES sessions (id),
+    text TEXT NOT NULL,
+    at REAL NOT NULL,
+    email TEXT,
+    answered INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS comments_session ON comments (session_id);

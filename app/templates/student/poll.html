@@ -1,0 +1,17 @@
+{% extends "shared/base.html" %}
+{% block title %}Polls - HereOrNot{% endblock %}
+{% block content %}
+<div class="narrow">
+<p><a href="{{ url_for('.home') }}">Menu</a></p>
+<h1>Polls</h1>
+{% include "student/check_in_first.html" %}
+<section id="now" class="card" hidden>
+<p class="hint">In class now: <span id="course" dir="auto"></span></p>
+<h2 id="question" dir="auto"></h2>
+<p id="wait">No question yet. It appears here by itself.</p>
+<p id="note" role="status"></p>
+<div id="answers"></div>
+</section>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/class_now.js') }}"></script><script src="{{ url_for('static', filename='js/student_poll.js') }}"></script>{% endblock %}

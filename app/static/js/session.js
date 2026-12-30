@@ -82,6 +82,7 @@ async function load() {
     if (!response.ok) throw new Error();
     const data = await response.json(), text = JSON.stringify([data.students, data.photo]);
     $("warn").hidden = true;
+    $("comments").textContent = data.comments ? `\u00a0(${data.comments})` : "";
     if (text !== before) { before = text; show(data.students); showPhoto(data.photo, data.students.filter(s => s.status === "present").length); } // redraw only on change: buttons keep the focus
   } catch { $("warn").hidden = false; }
 }

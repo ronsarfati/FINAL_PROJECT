@@ -1,0 +1,9 @@
+{# One entry of a menu: a big target with a drawing, a name and a short line. #}
+{% set drawings = {
+"scan": '<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 12l3 3 5-6"/>',
+"poll": '<path d="M5 20V11M12 20V4M19 20v-6"/>',
+"comment": '<path d="M4 5h16v11H11l-5 4v-4H4z"/>',
+"list": '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',
+"photo": '<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/>'} %}
+{% macro tile(address, drawing, name, line="", id="") %}<a class="tile" href="{{ address }}">
+<svg viewBox="0 0 24 24" aria-hidden="true">{{ drawings[drawing] | safe }}</svg><b>{{ name }}</b><span class="hint"{% if id %} id="{{ id }}"{% endif %}>{{ line }}</span></a>{% endmacro %}
