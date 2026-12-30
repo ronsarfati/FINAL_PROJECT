@@ -22,10 +22,14 @@ The lecturer can always correct the list, and download it as an Excel file. Loca
 removes a mistake. The count is compared with the number of students present.
 The photo, its frames and the numbers stay on the page of that session, so the lecturer can look at a past day. Someone fully hidden cannot be seen.
 
+**Polls.** During a session the lecturer asks a question with 2 to 6 answers. Only students who checked in can answer, once,
+and they can change their answer until the poll ends. The results stay with the session and in the Excel file.
+
 **Privacy.** Stored about a student: name, university e-mail, password hash, attendance, a rounded distance to the room, and
 a random number identifying the browser. The student's position itself is never stored.
 One class photo per session is stored, visible only to the lecturer of the course, who can delete it. The browser sends a
 smaller copy without the place or date hidden in the file. Faces are located, never recognised.
+Who gave which answer to a poll is kept only while it is open, never shown, and erased when it ends.
 
 **Known limits.** A live video call from someone near the room still works. A phone can be made to report a false location.
 E-mails are not verified yet: someone can sign up with a classmate's address (the lecturer can then delete that account).
@@ -46,7 +50,8 @@ Online, a secret `LECTURER_CODE` is required to sign up as a lecturer; the site 
 | 6 | Works in the phone's browser, with no installation | Done, tried on iPhone; Android not tried yet |
 | 7 | 100 students can scan at the same moment | Simulated on one computer: no error |
 | 8 | Head count on one class photo: faces are found automatically, the lecturer taps the people who were missed | Done |
-| 9 | Quick polls and live comments, as in Ex2 | Planned |
+| 9 | Quick polls: students who checked in answer on their phone, anonymously | Done |
+| 10 | Live comments, as in Ex2 | Planned |
 
 ## Milestones
 
@@ -56,7 +61,8 @@ Online, a secret `LECTURER_CODE` is required to sign up as a lecturer; the site 
 | 29 Dec 2026 | Application: accounts, courses, location, live list, Excel, class list |
 | 29 Dec 2026 | First version online |
 | 30 Dec 2026 | Head count on a class photo, corrected by tapping |
-| Until 3 Jan 2027 | Polls |
+| 30 Dec 2026 | Polls |
+| Until 3 Jan 2027 | Live comments |
 | 4-5 Jan 2027 | Trial with several phones, fixes, rehearsal |
 | 6 Jan 2027 | Presentation |
 

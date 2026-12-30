@@ -72,6 +72,7 @@ async function send() {
     const [text, kind] = RESULTS[answer.status];
     if (answer.reason === "lecturer" && answer.status === "refused") return say("Your lecturer marked you absent.", "no");
     say(REVIEW[answer.reason] || text, kind);
+    $("next").hidden = answer.status === "refused"; // questions of the lecturer appear there
     if (answer.status === "present") $("start").hidden = true;
   } catch { say("No connection. Try again.", "no"); }
 }

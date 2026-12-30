@@ -2,6 +2,13 @@
 {% block content %}
 <div class="narrow">
 <h1>Hello <span dir="auto">{{ g.user.name.split()[0] }}</span></h1>
+<section id="now" class="card" hidden>
+<p class="hint">In class now: <span id="course" dir="auto"></span></p>
+<h2 id="question" dir="auto"></h2>
+<p id="wait">You are checked in. Questions from your lecturer appear here.</p>
+<p id="note" role="status"></p>
+<div id="answers"></div>
+</section>
 <a class="button big" href="{{ url_for('.scan') }}">Scan to check in</a>
 <h2>My attendance</h2>
 {% set words = {"present": "Present", "review": "Being checked", "refused": "Not accepted"} %}
@@ -10,3 +17,4 @@
 <p class="hint">Tip: add this page to your home screen to open it like an app.</p>
 </div>
 {% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/class_now.js') }}"></script>{% endblock %}

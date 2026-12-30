@@ -43,6 +43,10 @@ class CheckInRepository:
     def present_count(self, session_id: int) -> int:
         return self._db.execute("SELECT COUNT(*) FROM check_ins WHERE session_id = ? AND status = 'present'", (session_id,)).fetchone()[0]
 
+    def in_class_count(self, session_id: int) -> int:
+        """Those who can answer a poll: present, or waiting for the lecturer's decision."""
+        return self._db.execute("SELECT COUNT(*) FROM check_ins WHERE session_id = ? AND status IN ('present', 'review')", (session_id,)).fetchone()[0]
+
     def of_student(self, email: str) -> list[sqlite3.Row]:
         return self._db.execute(
             "SELECT c.name AS course, s.opened_at, k.status FROM check_ins k JOIN sessions s ON s.id = k.session_id"

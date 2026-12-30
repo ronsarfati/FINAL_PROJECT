@@ -5,7 +5,7 @@ from flask import Blueprint, abort, g, jsonify, redirect, render_template, reque
 
 from app.services.animated_code import AnimatedCode
 from app.services.location import Position
-from app.web.context import attendance, check_ins, device, login_required
+from app.web.context import attendance, check_ins, device, login_required, polls
 
 bp = Blueprint("student", __name__)
 
@@ -44,3 +44,21 @@ def check_in():
     outcome = attendance().check_in(session_id, g.user["login"], device(), codes, Position.parse(body.get("position")),
                                     denied=body.get("denied") is True)
     return jsonify(status=outcome.status, reason=outcome.reason)
+
+
+@bp.get("/student/live")
+@login_required("student")
+def live():
+    return jsonify(polls().for_student(g.user["login"]))
+
+
+@bp.post("/student/vote")
+@login_required("student")
+def vote():
+    body = request.get_json()
+    poll, choice = (body.get("poll"), body.get("choice")) if isinstance(body, dict) else (None, None)
+    if any(type(n) is not int or not 0 <= n < 2**62 for n in (poll, choice)):
+        abort(400)
+    if not polls().vote(poll, g.user["login"], choice):
+        abort(409)
+    return jsonify(ok=True)

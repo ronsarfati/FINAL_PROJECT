@@ -1,4 +1,4 @@
-"""Excel file of a course: one sheet with everybody and every session, one with the details, one line per session."""
+"""Excel file of a course: one sheet with everybody and every session, one with the details, one line per session, one with the polls."""
 from __future__ import annotations
 
 import io
@@ -49,8 +49,8 @@ def _finish(sheet, widths: list[int], frozen: str) -> None:
     sheet.auto_filter.ref = sheet.dimensions
 
 
-def course_workbook(rolls: list[tuple[sqlite3.Row, list[sqlite3.Row]]]) -> bytes:
-    """`rolls`: each session, oldest first, with its list of students."""
+def course_workbook(rolls: list[tuple[sqlite3.Row, list[sqlite3.Row]]], polls: dict[int, list[dict]]) -> bytes:
+    """`rolls`: each session, oldest first, with its list of students. `polls`: by session number, newest first."""
     book = Workbook()
     summary, details, days = book.active, book.create_sheet("Details"), book.create_sheet("Sessions")
     summary.title = "Attendance"
@@ -79,6 +79,14 @@ def course_workbook(rolls: list[tuple[sqlite3.Row, list[sqlite3.Row]]]) -> bytes
                     len(present), len(present) - present.count("lecturer"), present.count("lecturer"), sum(row["status"] == "review" for row in roll),
                     session["heads"], session["heads_found"], _local(session["heads_at"]) if session["heads_at"] else None])
     _finish(days, [17, 17, 10, 14, 16, 10, 18, 16, 17], "A2")
+
+    questions = book.create_sheet("Polls")
+    _add(questions, ["Session", "Question", "Answer", "Votes"])
+    for session, _ in rolls:
+        for poll in reversed(polls[session["id"]]):
+            for option, votes in zip(poll["options"], poll["counts"]):
+                _add(questions, [_local(session["opened_at"]), poll["question"], option, votes])
+    _finish(questions, [17, 60, 40, 8], "A2")
 
     file = io.BytesIO()
     book.save(file)

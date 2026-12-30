@@ -15,7 +15,8 @@ from app.errors import UserError
 from app.services.class_list import read_class_list
 from app.services.export import course_workbook
 from app.services.location import RADIUS_M, Position
-from app.web.context import accounts, attendance, check_ins, courses, login_required, now
+from app.services.polls import MAX_OPTIONS, read_poll
+from app.web.context import accounts, attendance, check_ins, courses, login_required, now, polls
 
 bp = Blueprint("lecturer", __name__, url_prefix="/lecturer")
 MAX_PHOTO = 5 * 1024 * 1024
@@ -125,7 +126,7 @@ def export(course_id: int):
     found = _course(course_id)
     rolls = [(session, check_ins().roll(session)) for session in reversed(courses().sessions(course_id))]
     name = re.sub(r'[\\/:*?"<>|\x00-\x1f]', " ", found["name"])
-    return send_file(io.BytesIO(course_workbook(rolls)), as_attachment=True, download_name=f"Attendance - {name}.xlsx",
+    return send_file(io.BytesIO(course_workbook(rolls, {session["id"]: polls().of_session(session["id"]) for session, _ in rolls})), as_attachment=True, download_name=f"Attendance - {name}.xlsx",
                      mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 
 
@@ -140,7 +141,9 @@ def start(course_id: int):
 @login_required("lecturer")
 def close(session_id: int):
     _session(session_id)
+    polls().close(session_id, now())
     courses().close_session(session_id, now())
+    polls().close(session_id, now())  # one asked from another tab in between
     return redirect(url_for(".session_page", session_id=session_id))
 
 
@@ -262,3 +265,52 @@ def decide(session_id: int):
     if not attendance().decide(_session(session_id), email, present):
         abort(404)
     return jsonify(ok=True)
+
+
+def _polls_page(session_id: int, error: str | None = None):
+    found = polls().of_session(session_id)
+    return render_template("lecturer/polls.html", session=_session(session_id), current=next((p for p in found if p["open"]), None),
+                           ended=[p for p in found if not p["open"]], present=check_ins().in_class_count(session_id), most=MAX_OPTIONS,
+                           error=error, form=request.form), 400 if error else 200
+
+
+@bp.get("/sessions/<int:session_id>/polls")
+@login_required("lecturer")
+def polls_page(session_id: int):
+    _session(session_id)
+    return _polls_page(session_id)
+
+
+@bp.get("/sessions/<int:session_id>/polls/live")
+@login_required("lecturer")
+def polls_live(session_id: int):
+    _session(session_id)
+    return jsonify(poll=next((p for p in polls().of_session(session_id) if p["open"]), None), present=check_ins().in_class_count(session_id))
+
+
+@bp.post("/sessions/<int:session_id>/polls")
+@login_required("lecturer")
+def add_poll(session_id: int):
+    _session(session_id)
+    try:
+        question, options = read_poll(request.form.get("question", ""), request.form.getlist("option"))
+    except UserError as problem:
+        return _polls_page(session_id, str(problem))
+    polls().add(session_id, question, options, now())  # refused after a double click: the page shows the open poll
+    return redirect(url_for(".polls_page", session_id=session_id))
+
+
+@bp.post("/sessions/<int:session_id>/polls/end")
+@login_required("lecturer")
+def end_poll(session_id: int):
+    _session(session_id)
+    polls().close(session_id, now())
+    return redirect(url_for(".polls_page", session_id=session_id))
+
+
+@bp.post("/sessions/<int:session_id>/polls/<int:poll_id>/delete")
+@login_required("lecturer")
+def delete_poll(session_id: int, poll_id: int):
+    _session(session_id)
+    polls().delete(session_id, poll_id)
+    return redirect(url_for(".polls_page", session_id=session_id))

@@ -1,0 +1,42 @@
+{% extends "shared/base.html" %}
+{% block title %}Polls - {{ session.course }}{% endblock %}
+{% block body %}{% if current %}data-live="{{ url_for('.polls_live', session_id=session.id) }}"{% endif %}{% endblock %}
+{% macro bars(poll) %}{% set total = poll.counts | sum %}
+{% for option in poll.options %}{% set n = poll.counts[loop.index0] %}
+<div class="bar"><span dir="auto">{{ option }}</span><b><span class="n">{{ n }}</span> <span class="hint percent">{{ (100 * n / total) | round | int if total else 0 }}%</span></b><progress max="{{ total or 1 }}" value="{{ n }}" aria-hidden="true"></progress></div>
+{% endfor %}{% endmacro %}
+{% macro result(poll) %}<section class="card"><h2 dir="auto">{{ poll.question }}</h2>{{ bars(poll) }}
+<div class="row"><span class="hint">{{ poll.counts | sum }} answered, {{ poll.opened_at | when }}</span>
+<details><summary>Delete</summary><form method="post" action="{{ url_for('.delete_poll', session_id=session.id, poll_id=poll.id) }}"><button class="second">Delete for good</button></form></details></div></section>{% endmacro %}
+{% block content %}
+<p><a href="{{ url_for('.session_page', session_id=session.id) }}">Attendance list</a></p>
+<h1>Polls</h1>
+{% if error %}<p class="note bad" role="alert">{{ error }}</p>{% endif %}
+{% if ended and not current %}{{ result(ended[0]) }}{% endif %}
+{% if current %}
+<section class="card question">
+<h2 dir="auto">{{ current.question }}</h2>
+<p class="count"><b id="answered">{{ current.counts | sum }}</b> of <b id="present">{{ present }}</b> answered</p>
+<ul id="choices">{% for option in current.options %}<li dir="auto">{{ option }}</li>{% endfor %}</ul>
+<div id="results" hidden>{{ bars(current) }}</div>
+<p id="warn" class="note bad" role="alert" hidden>Connection to the server lost. Trying again...</p>
+<div class="actions"><button type="button" id="reveal" class="second">Show results now</button>
+<form method="post" action="{{ url_for('.end_poll', session_id=session.id) }}"><button>End the poll</button></form></div>
+</section>
+<p class="hint">Students who checked in answer on the HereOrNot home page of their phone. They see the results when you end the poll.</p>
+{% elif session.closed_at is none %}
+<section class="card">
+<h2>Ask a question</h2>
+<form method="post" action="{{ url_for('.add_poll', session_id=session.id) }}">
+<label>Question<input name="question" maxlength="300" required dir="auto" autocomplete="off" value="{{ form.question or '' }}"></label>
+<fieldset><legend>Answers <span class="hint">Leave them empty for Yes / No</span></legend>
+{% set typed = form.getlist('option') if form else [] %}
+{% for i in range(most) %}<input name="option" maxlength="120" dir="auto" autocomplete="off" aria-label="Answer {{ i + 1 }}" placeholder="Answer {{ i + 1 }}" value="{{ typed[i] or '' }}">
+{% endfor %}</fieldset>
+<button>Ask the class</button></form>
+</section>
+{% else %}<p class="note">This session has ended: no new question can be asked.</p>{% endif %}
+{% for poll in (ended if current else ended[1:]) %}{{ result(poll) }}{% endfor %}
+<p class="hint">Answers are anonymous: you only see the numbers.</p>
+{% endblock %}
+{% block scripts %}{% if current %}<script src="{{ url_for('static', filename='js/polls.js') }}"></script>{% endif %}{% endblock %}

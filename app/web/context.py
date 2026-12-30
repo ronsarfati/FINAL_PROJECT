@@ -10,6 +10,7 @@ from app.db import connect
 from app.repositories.accounts import AccountRepository
 from app.repositories.check_ins import CheckInRepository
 from app.repositories.courses import CourseRepository
+from app.repositories.polls import PollRepository
 from app.services.accounts import AccountService
 from app.services.attendance import AttendanceService
 
@@ -38,6 +39,10 @@ def courses() -> CourseRepository:
 
 def check_ins() -> CheckInRepository:
     return CheckInRepository(db())
+
+
+def polls() -> PollRepository:
+    return PollRepository(db())
 
 
 def attendance() -> AttendanceService:

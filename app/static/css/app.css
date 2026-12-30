@@ -49,3 +49,9 @@ main>.actions{margin-bottom:14px}
 .counts .hint{display:block}/* its own line: the photo must not move under the finger */
 .day{display:flex;flex-wrap:wrap;gap:16px;align-items:center}.day a{position:relative;flex:1 1 280px;max-width:420px}.day img{display:block;width:100%;border-radius:10px}.day p{flex:1 1 220px;margin:0}.day .frames rect{stroke-width:1px}
 .delete{margin-top:12px}.delete summary{justify-content:start}
+fieldset{border:0;padding:0;margin:14px 0}legend{font-weight:600;padding:0}fieldset input{margin-top:8px!important}
+.bar{display:grid;grid-template-columns:1fr auto;gap:0 12px;margin:12px 0}.bar span,.answer,.question h2,#question{overflow-wrap:anywhere}
+.bar progress{grid-column:1/-1;height:18px;margin:4px 0 0;appearance:none;border:0;border-radius:9px;overflow:hidden;background:#e3eae7}
+.bar progress::-webkit-progress-bar{background:#e3eae7}.bar progress::-webkit-progress-value{background:var(--main)}.bar progress::-moz-progress-bar{background:var(--main)}
+.question{font-size:1.3rem}.question h2{font-size:2rem;line-height:1.25}.question ul{padding-inline-start:28px}.question .hint{font-size:1.1rem}
+.answer{width:100%;min-height:56px;margin-top:10px}#now h2{margin-top:0}#now p{margin:.4em 0}

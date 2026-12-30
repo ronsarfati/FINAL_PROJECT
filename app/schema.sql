@@ -63,3 +63,22 @@ CREATE TABLE IF NOT EXISTS check_ins (
     outside_m INTEGER,
     PRIMARY KEY (session_id, email)
 );
+-- Several students of one class ask for the current question every few seconds.
+CREATE INDEX IF NOT EXISTS check_ins_email ON check_ins (email);
+CREATE TABLE IF NOT EXISTS polls (
+    id INTEGER PRIMARY KEY,
+    session_id INTEGER NOT NULL REFERENCES sessions (id),
+    question TEXT NOT NULL,
+    options TEXT NOT NULL,               -- JSON list of texts
+    opened_at REAL NOT NULL,
+    closed_at REAL,
+    counts TEXT                          -- JSON list, written when the poll ends
+);
+CREATE UNIQUE INDEX IF NOT EXISTS one_open_poll ON polls (session_id) WHERE closed_at IS NULL;
+-- Who answered what, only while the poll is open: ending it keeps the counts and erases these lines.
+CREATE TABLE IF NOT EXISTS votes (
+    poll_id INTEGER NOT NULL REFERENCES polls (id),
+    email TEXT NOT NULL,
+    choice INTEGER NOT NULL,
+    PRIMARY KEY (poll_id, email)
+);
