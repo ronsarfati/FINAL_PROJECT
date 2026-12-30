@@ -62,7 +62,7 @@ Online, a secret `LECTURER_CODE` is required to sign up as a lecturer; the site 
 | 8 | Head count on one class photo: faces are found automatically, the lecturer taps the people who were missed | Done |
 | 9 | Quick polls: students who checked in answer on their phone, anonymously | Done |
 | 10 | Live comments: students who checked in write to the lecturer, anonymously | Done |
-| 11 | Course summaries written by AI from the lecturer's PDF, corrected and published by the lecturer | Built, tested with a simulated AI; not tried with the real one yet |
+| 11 | Course summaries written by AI from the lecturer's PDF, corrected and published by the lecturer | Built; tried once with the real AI: 37 Hebrew slides in 66 seconds, for about $0.46 |
 
 ## Milestones
 

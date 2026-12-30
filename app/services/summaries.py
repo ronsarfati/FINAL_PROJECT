@@ -26,7 +26,8 @@ _markdown = MarkdownIt("js-default").disable(["image", "link", "autolink"])  # H
 
 
 def render(text: str) -> Markup:
-    return Markup(_markdown.render(text))
+    # A table goes from left to right unless its own words are Hebrew: a truth table must not be mirrored.
+    return Markup(_markdown.render(text).replace("<table>", '<table dir="auto">'))
 
 
 def title(text: str) -> str:

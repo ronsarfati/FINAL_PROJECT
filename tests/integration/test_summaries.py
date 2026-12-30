@@ -1,12 +1,14 @@
 import io
 import threading
 import time
+from pathlib import Path
 
 import pytest
 from pypdf import PdfWriter
 
 from app.errors import UserError
 from app.repositories.summaries import A_DAY, LONGEST_S
+from app.services.summaries import render
 
 TEXT = "# Design patterns\n\n## Context\n\nWhy **patterns** matter (p. 1)."
 
@@ -185,3 +187,10 @@ def test_delete(room):
     room.dana.post(room.url, data={"text": TEXT})
     room.dana.post(room.url + "/delete")
     assert "Design patterns" not in room.page()
+
+
+def test_formulas_and_tables_keep_their_direction_in_hebrew():
+    html = render("שיעור `2^n`\n\n| x | y |\n|---|---|\n| 0 | 1 |\n\n<table>")
+    assert '<table dir="auto">' in html and "&lt;table&gt;" in html
+    css = (Path(__file__).parents[2] / "app/static/css/app.css").read_text()
+    assert ".summary code{font-size:.92em;direction:ltr;unicode-bidi:isolate}" in css
