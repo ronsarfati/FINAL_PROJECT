@@ -12,6 +12,7 @@ from app.repositories.check_ins import CheckInRepository
 from app.repositories.comments import CommentRepository
 from app.repositories.courses import CourseRepository
 from app.repositories.polls import PollRepository
+from app.repositories.summaries import SummaryRepository
 from app.services.accounts import AccountService
 from app.services.attendance import AttendanceService
 
@@ -48,6 +49,10 @@ def comments() -> CommentRepository:
 
 def polls() -> PollRepository:
     return PollRepository(db())
+
+
+def summaries() -> SummaryRepository:
+    return SummaryRepository(db())
 
 
 def attendance() -> AttendanceService:

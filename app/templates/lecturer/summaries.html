@@ -1,0 +1,13 @@
+{% extends "shared/base.html" %}
+{% block title %}Course summaries - HereOrNot{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('.home') }}">Menu</a></p>
+<h1>Course summaries</h1>
+<p>Choose a class. Students read its summary once you publish it.</p>
+{% set words = {"writing": "Being written", "draft": "Draft", "published": "Published"} %}
+{% set colors = {"writing": "review", "draft": "review", "published": "present"} %}
+{% for s in sessions %}<a class="card row" href="{{ url_for('.summary_page', session_id=s.id) }}"><span><b dir="auto">{{ s.title or s.course }}</b><br>
+<span class="hint">{% if s.title %}<span dir="auto">{{ s.course }}</span>, {% endif %}{{ s.opened_at | when }}</span></span>
+{% if s.state and (s.text or s.state == "writing") %}<b class="tag {{ colors[s.state] }}">{{ words[s.state] }}</b>{% else %}<span class="tag hint">No summary</span>{% endif %}</a>
+{% else %}<p>No class yet. Start a session from one of your courses first.</p>{% endfor %}
+{% endblock %}

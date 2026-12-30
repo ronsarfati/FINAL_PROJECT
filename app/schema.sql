@@ -92,3 +92,17 @@ CREATE TABLE IF NOT EXISTS comments (
     answered INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS comments_session ON comments (session_id);
+
+-- Summary of a class. The files it was written from are never stored.
+CREATE TABLE IF NOT EXISTS summaries (
+    session_id INTEGER PRIMARY KEY REFERENCES sessions (id),
+    state TEXT NOT NULL CHECK (state IN ('writing', 'draft', 'published')),
+    text TEXT NOT NULL DEFAULT '',       -- Markdown
+    problem TEXT NOT NULL DEFAULT '',    -- why the AI wrote nothing, shown to the lecturer
+    changed_at REAL NOT NULL
+);
+-- Requests to the AI in the last 24 hours: they cost money, so each lecturer has a daily limit.
+CREATE TABLE IF NOT EXISTS summary_uses (
+    lecturer_id INTEGER NOT NULL REFERENCES lecturers (id),
+    at REAL NOT NULL
+);

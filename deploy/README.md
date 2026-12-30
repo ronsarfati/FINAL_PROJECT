@@ -7,6 +7,8 @@ live on a volume mounted at `/data`, so they survive updates. One service, one v
 |---|---|
 | `LECTURER_CODE` | Required, 10 characters or more. Lecturers type it to sign up. Never write it in this repository. |
 | `STUDENT_DOMAIN` | Optional, default `msmail.ariel.ac.il` |
+| `ANTHROPIC_API_KEY` | Optional: turns on AI summaries. Set a spending limit on its workspace. Never write it in this repository. |
+| `SUMMARY_MODEL` | Optional, default `claude-opus-5-6` |
 | Volume | Required, mounted at `/data` |
 
 ## First time

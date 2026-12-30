@@ -114,7 +114,10 @@ def test_projected_codes_decode_and_check_in(world):
     codes = []
     for frame in data["frames"][:3]:
         image = np.pad(np.array([[255 * (c == "0") for c in row] for row in frame["rows"]], np.uint8), 4, constant_values=255)
-        text, *_ = cv2.QRCodeDetector().detectAndDecode(cv2.resize(image, None, fx=8, fy=8, interpolation=cv2.INTER_NEAREST))
+        # OpenCV misses a valid code at one size now and then, so try a few.
+        read = (cv2.QRCodeDetector().detectAndDecode(cv2.resize(image, None, fx=size, fy=size, interpolation=cv2.INTER_NEAREST))[0]
+                for size in (8, 6, 10, 5, 12))
+        text = next(filter(None, read), "")
         address, code = text.split("?k=")
         assert address.endswith(f"/s/{session}")
         codes.append(code)

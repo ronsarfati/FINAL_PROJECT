@@ -1,7 +1,7 @@
 def test_student_menu_opens_every_page(world):
     noa = world.student()
     menu = noa.get("/student/").text
-    for page in ("/student/scan", "/student/poll", "/student/comment", "/student/attendance"):
+    for page in ("/student/scan", "/student/poll", "/student/comment", "/student/summaries", "/student/attendance"):
         assert f'href="{page}"' in menu
         answer = noa.get(page)
         assert answer.status_code == 200 and 'class="brand" href="/student/"' in answer.text  # the name at the top goes back to the menu
@@ -13,7 +13,7 @@ def test_lecturer_menu_opens_the_current_class(world):
     assert "In class now" not in dana.get("/lecturer/").text
     session = world.start(dana)
     menu = dana.get("/lecturer/").text
-    for page in ("/projector", "", "/photo", "/polls", "/comments"):
+    for page in ("/projector", "", "/photo", "/polls", "/comments", "/summary"):
         address = f"/lecturer/sessions/{session}{page}"
         assert f'href="{address}"' in menu
         answer = dana.get(address)

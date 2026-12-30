@@ -16,7 +16,8 @@ from app.services.class_list import read_class_list
 from app.services.export import course_workbook
 from app.services.location import RADIUS_M, Position
 from app.services.polls import MAX_OPTIONS, read_poll
-from app.web.context import accounts, attendance, check_ins, comments, courses, login_required, now, polls
+from app.services.summaries import MAX_BYTES, MAX_PAGES, MAX_TEXT, clean, known_language, read_sources, render, start as start_summary, title
+from app.web.context import accounts, attendance, check_ins, comments, courses, login_required, now, polls, summaries
 
 bp = Blueprint("lecturer", __name__, url_prefix="/lecturer")
 MAX_PHOTO = 5 * 1024 * 1024
@@ -344,3 +345,76 @@ def change_comment(session_id: int, comment_id: int, action: str):
     else:
         comments().set_answered(session_id, comment_id, action == "answer")
     return jsonify(ok=True)
+
+
+@bp.get("/summaries")
+@login_required("lecturer")
+def summary_list():
+    return render_template("lecturer/summaries.html",
+                           sessions=[{**row, "title": title(row["text"])} for row in map(dict, summaries().of_lecturer(g.user["id"]))])
+
+
+def _summary_page(session_id: int, error: str | None = None):
+    session, found = _session(session_id), summaries().get(session_id, now())
+    return render_template("lecturer/summary.html", session=session, summary=found, html=render(found["text"]) if found else "", error=error,
+                           ai=current_app.config["SUMMARY_WRITER"] is not None, form=request.form, most=MAX_BYTES, pages=MAX_PAGES,
+                           longest=MAX_TEXT), 400 if error else 200
+
+
+@bp.get("/sessions/<int:session_id>/summary")
+@login_required("lecturer")
+def summary_page(session_id: int):
+    return _summary_page(session_id)
+
+
+@bp.get("/sessions/<int:session_id>/summary/live")
+@login_required("lecturer")
+def summary_live(session_id: int):
+    _session(session_id)
+    found = summaries().get(session_id, now())
+    return jsonify(writing=found is not None and found["state"] == "writing")
+
+
+@bp.post("/sessions/<int:session_id>/summary/write")
+@login_required("lecturer")
+def write_summary(session_id: int):
+    """Ask the AI for a draft. Nobody but the lecturer sees it before it is published."""
+    _session(session_id)
+    writer = current_app.config["SUMMARY_WRITER"] or abort(404)
+    request.max_content_length = MAX_BYTES + 1024 * 1024  # room for the notes
+    try:
+        sources = read_sources([(file.filename, file.read()) for file in request.files.getlist("pdf") if file.filename], request.form.get("notes", ""))
+        started_at = now()
+        outcome = summaries().begin(session_id, g.user["id"], started_at)
+        if outcome == "limit":
+            raise UserError("You reached today's limit of AI summaries. Try again tomorrow, or write this one yourself.")
+    except UserError as problem:
+        return _summary_page(session_id, str(problem))
+    if outcome == "ok":
+        start_summary(current_app.config["DATABASE"], writer, session_id, started_at, sources, " ".join(clean(request.form.get("covered", "")).split())[:500],
+                      known_language(request.form.get("language", "")), current_app.config["NOW"])
+    return redirect(url_for(".summary_page", session_id=session_id))
+
+
+@bp.post("/sessions/<int:session_id>/summary")
+@login_required("lecturer")
+def save_summary(session_id: int):
+    _session(session_id)
+    request.max_content_length = request.max_form_memory_size = 1024 * 1024
+    text = clean(request.form.get("text", ""))
+    if not text or len(text) > MAX_TEXT:
+        return _summary_page(session_id, "This text is too long." if text else "Write the summary first.")
+    if not summaries().save(session_id, text, now()):
+        return _summary_page(session_id, "The AI is still writing this summary. Wait for the draft.")
+    return redirect(url_for(".summary_page", session_id=session_id, saved=1))
+
+
+@bp.post("/sessions/<int:session_id>/summary/<any(publish, hide, delete):action>")
+@login_required("lecturer")
+def change_summary(session_id: int, action: str):
+    _session(session_id)
+    if action == "delete":
+        summaries().delete(session_id)
+    else:
+        summaries().publish(session_id, action == "publish")
+    return redirect(url_for(".summary_page", session_id=session_id))

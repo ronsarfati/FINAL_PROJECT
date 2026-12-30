@@ -1,0 +1,52 @@
+{% extends "shared/base.html" %}
+{% block title %}Summary - {{ session.course }}{% endblock %}
+{% set state = summary.state if summary else "" %}
+{% set text = summary.text if summary else "" %}
+{% block body %}data-url="{{ url_for('.summary_page', session_id=session.id) }}" data-most="{{ most }}" {% if state == "writing" %}data-writing="1"{% endif %}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('.summary_list') }}">Course summaries</a></p>
+<h1>Summary <span class="hint"><span dir="auto">{{ session.course }}</span>, {{ session.opened_at | when }}</span></h1>
+{% if error %}<p class="note bad" role="alert">{{ error }}</p>{% elif summary and summary.problem %}<p class="note bad" role="alert">{{ summary.problem }}</p>
+{% elif request.args.saved %}<p class="note good" role="status">Saved.</p>{% endif %}
+
+{% if state == "writing" %}
+<div class="card" role="status"><h2>The AI is writing the draft...</h2><progress aria-label="Writing"></progress>
+<p>This can take a few minutes. You can leave this page and come back.</p></div>
+{% else %}
+{% if text %}
+{% if state == "published" %}<p class="note good">Published: the students of this course can read it.</p>
+<div class="actions"><form method="post" action="{{ url_for('.change_summary', session_id=session.id, action='hide') }}"><button class="second">Hide it from students</button></form></div>
+{% else %}<p class="note">Draft: only you can see it. Read it before you publish: the AI can make mistakes.</p>
+<div class="actions"><form method="post" action="{{ url_for('.change_summary', session_id=session.id, action='publish') }}"><button>Publish to students</button></form></div>{% endif %}
+<article class="card summary" dir="auto">{{ html }}</article>
+{% endif %}
+
+{% set correct %}
+<details class="card" {% if (not ai and not text) or form.text %}open{% endif %}><summary>{{ "Correct the text" if text else "Write it myself" }}</summary>
+<form method="post" action="{{ url_for('.save_summary', session_id=session.id) }}">
+<label>Text of the summary <textarea name="text" rows="18" maxlength="{{ longest }}" dir="auto" required>{{ form.text or text }}</textarea></label>
+<p class="hint">Start a line with <b>#</b> for the topic, <b>##</b> for a title, <b>-</b> for a list. Put <b>**</b> around words to make them bold.{% if state == "published" %} Students see the change at once.{% endif %}</p>
+<button>Save</button></form></details>
+{% endset %}
+{% if text %}{{ correct }}{% endif %}
+{% if ai and state != "published" %}
+<form id="write" class="card" method="post" enctype="multipart/form-data" action="{{ url_for('.write_summary', session_id=session.id) }}">
+<h2>{{ "Write a new draft" if text else "Write it from your documents" }}</h2>
+{% if text %}<p>It replaces the draft above.</p>{% endif %}
+<label>Your slides or notes, as PDF <input id="pdf" type="file" name="pdf" accept="application/pdf,.pdf" multiple>
+<span class="hint">Up to {{ pages }} pages and {{ most // 1048576 }} MB in all</span></label>
+<label>Or write or paste your notes <textarea name="notes" rows="4" maxlength="100000" dir="auto">{{ form.notes }}</textarea></label>
+<label>What did you really cover? (optional) <input name="covered" maxlength="500" dir="auto" value="{{ form.covered }}" placeholder="Slides 1 to 25, and one exercise on the board">
+<span class="hint">The PDF shows what was planned, not what was said in class</span></label>
+<label>Language of the summary <select name="language"><option value="">Same as the documents</option><option value="he">Hebrew</option><option value="en">English</option></select></label>
+<button id="go">Write the draft</button>
+<p id="status" class="hint" role="status">The files go to Claude (Anthropic) to be read, and are not kept on this site. Do not send names or marks of students.</p>
+</form>
+{% endif %}
+
+{% if not text %}{{ correct }}{% endif %}
+{% if summary %}<details class="delete"><summary>Delete this summary</summary>
+<form method="post" action="{{ url_for('.change_summary', session_id=session.id, action='delete') }}"><p>The text is erased for good.</p><button class="second">Delete the summary</button></form></details>{% endif %}
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/summary.js') }}"></script>{% endblock %}

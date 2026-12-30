@@ -1,0 +1,11 @@
+{% extends "shared/base.html" %}
+{% block title %}Course summaries - HereOrNot{% endblock %}
+{% block content %}
+<div class="narrow">
+<p><a href="{{ url_for('.home') }}">Menu</a></p>
+<h1>Course summaries</h1>
+{% for s in summaries %}<a class="card row" href="{{ url_for('.summary', session_id=s.id) }}"><span><b dir="auto">{{ s.title }}</b><br>
+<span class="hint"><span dir="auto">{{ s.course }}</span>, {{ s.opened_at | when }}</span></span></a>
+{% else %}<p>Nothing yet. The summaries of your courses appear here when your lecturer publishes them, also for the classes you missed.</p>{% endfor %}
+</div>
+{% endblock %}

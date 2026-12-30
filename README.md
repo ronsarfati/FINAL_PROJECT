@@ -28,14 +28,20 @@ and they can change their answer until the poll ends. The results stay with the 
 **Comments.** Students who checked in can write to the lecturer during the session, at most once every 10 seconds. The lecturer
 marks a comment as answered, and can then delete it.
 
+**Course summaries.** After a class the lecturer sends the slides or notes (PDF, up to 100 pages, or text) and can say what was
+really covered. Claude writes a detailed draft: context, what was covered, key ideas, examples, what to review. The lecturer corrects it, then publishes it
+to the students of the course, including those who missed the class. Without an AI key, the lecturer writes the text.
+
 **Privacy.** Stored about a student: name, university e-mail, password hash, attendance, a rounded distance to the room, and
 a random number identifying the browser. The student's position itself is never stored.
 One class photo per session is stored, visible only to the lecturer of the course, who can delete it. The browser sends a
 smaller copy without the place or date hidden in the file. Faces are located, never recognised.
 Who gave which answer to a poll is kept only while it is open, never shown, and erased when it ends.
 The author of a comment is kept only during the session, to limit abuse, never shown, and erased when the session ends.
+Files sent for a summary go to Anthropic's API and are not kept on this site; only the text of the summary is.
 
 **Known limits.** A live video call from someone near the room still works. A phone can be made to report a false location.
+A summary is written from the documents, not from what was said in class, and the AI can make mistakes: the lecturer must read it first.
 E-mails are not verified yet: someone can sign up with a classmate's address (the lecturer can then delete that account).
 Online, a secret `LECTURER_CODE` is required to sign up as a lecturer; the site does not start without it.
 
@@ -56,6 +62,7 @@ Online, a secret `LECTURER_CODE` is required to sign up as a lecturer; the site 
 | 8 | Head count on one class photo: faces are found automatically, the lecturer taps the people who were missed | Done |
 | 9 | Quick polls: students who checked in answer on their phone, anonymously | Done |
 | 10 | Live comments: students who checked in write to the lecturer, anonymously | Done |
+| 11 | Course summaries written by AI from the lecturer's PDF, corrected and published by the lecturer | Built, tested with a simulated AI; not tried with the real one yet |
 
 ## Milestones
 
@@ -66,6 +73,7 @@ Online, a secret `LECTURER_CODE` is required to sign up as a lecturer; the site 
 | 29 Dec 2026 | First version online |
 | 30 Dec 2026 | Head count on a class photo, corrected by tapping |
 | 30 Dec 2026 | Polls and live comments |
+| 30 Dec 2026 | Course summaries |
 | 4-5 Jan 2027 | Trial with several phones, fixes, rehearsal |
 | 6 Jan 2027 | Presentation |
 
@@ -86,6 +94,8 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 The lecturer uses `http://localhost:5090` on the computer; phones use the https address shown, on the same Wi-Fi.
 The phone warns about the test certificate the first time.
 
+AI summaries need `ANTHROPIC_API_KEY` in the environment; without it, the rest works the same.
+
 Tests: `.venv/bin/python -m pytest`
 
 ## Structure
@@ -95,7 +105,7 @@ Tests: `.venv/bin/python -m pytest`
 | `app/web/` | Pages and routes (lecturer, student, API) |
 | `app/services/` | Business rules: accounts, courses, sessions, check-in |
 | `app/repositories/` | Database access |
-| `app/adapters/` | External tools: face detection |
+| `app/adapters/` | External tools: face detection, AI summaries |
 | `app/templates/` | HTML pages: `lecturer/`, `student/`, `shared/` |
 | `app/static/` | `css/`, `js/`, `img/` |
 | `app/translations/` | Interface languages (English only for now) |

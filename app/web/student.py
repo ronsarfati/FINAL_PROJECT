@@ -5,7 +5,8 @@ from flask import Blueprint, abort, g, jsonify, redirect, render_template, reque
 
 from app.services.animated_code import AnimatedCode
 from app.services.location import Position
-from app.web.context import attendance, check_ins, comments, device, login_required, now, polls
+from app.services.summaries import render, title
+from app.web.context import attendance, check_ins, comments, device, login_required, now, polls, summaries
 
 bp = Blueprint("student", __name__)
 LONGEST_COMMENT = 500
@@ -33,6 +34,20 @@ def poll_page():
 @login_required("student")
 def comment_page():
     return render_template("student/comment.html")
+
+
+@bp.get("/student/summaries")
+@login_required("student")
+def summary_list():
+    found = [{**row, "title": title(row["text"])} for row in map(dict, summaries().for_student(g.user["login"]))]
+    return render_template("student/summaries.html", summaries=found)
+
+
+@bp.get("/student/summaries/<int:session_id>")
+@login_required("student")
+def summary(session_id: int):
+    found = summaries().for_student(g.user["login"], session_id) or abort(404)
+    return render_template("student/summary.html", summary=found[0], html=render(found[0]["text"]), title=title(found[0]["text"]))
 
 
 @bp.get("/s/<int:session_id>")

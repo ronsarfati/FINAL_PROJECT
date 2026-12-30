@@ -59,3 +59,8 @@ fieldset{border:0;padding:0;margin:14px 0}legend{font-weight:600;padding:0}field
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:14px 0 24px}
 .tile{display:flex;flex-direction:column;gap:2px;min-height:132px;padding:16px;background:#fff;border:1px solid var(--line);border-radius:14px;color:inherit;text-decoration:none}.tile:hover{border-color:var(--main)}
 .tile svg{width:36px;height:36px;margin-bottom:auto;fill:none;stroke:var(--main);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.tile b{margin-top:10px;font-size:1.1rem}.hint.new{color:var(--check);font-weight:700}
+select{display:block;width:100%;min-height:46px;margin-top:4px;padding:8px 12px;border:1px solid #7d8a86;border-radius:10px;font:inherit;background:#fff;color:inherit}
+details.card>summary{justify-content:start;font-weight:600}
+.summary{overflow-wrap:anywhere}.summary h1{font-size:1.5rem;margin-top:0}.summary h2{font-size:1.25rem;margin:1.6em 0 .5em;padding-top:.8em;border-top:1px solid var(--line)}.summary h3{font-size:1.08rem;margin:1.3em 0 .3em}
+.summary ul,.summary ol{padding-inline-start:24px}.summary li{margin:6px 0}.summary table{display:block;overflow-x:auto}.summary td:last-child{text-align:start}.summary th:nth-child(2),.summary td:nth-child(2){display:table-cell}
+.summary pre{overflow-x:auto;padding:12px;border-radius:10px;background:#eef3f1;direction:ltr;text-align:left;overflow-wrap:normal}.summary code{font-size:.92em;unicode-bidi:isolate}

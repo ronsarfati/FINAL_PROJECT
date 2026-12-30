@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo
 from flask import Flask, abort, g, render_template, request
 from werkzeug.exceptions import HTTPException
 
+from app.adapters.summary_writer import MODEL, SummaryWriter
 from app.db import create_tables
 from app.web import lecturer, public, student
 from app.web.context import wants_json
@@ -33,8 +34,15 @@ def _secret_key(folder: Path) -> str:
     return path.read_text()
 
 
+def _summary_writer() -> SummaryWriter | None:
+    """None without a key: lecturers then write their summaries themselves."""
+    key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
+    return SummaryWriter(key, os.environ.get("SUMMARY_MODEL", MODEL)) if key else None
+
+
 def create_app(database: str | None = None, secret_key: str | None = None, now: Callable[[], float] = time.time,
-               student_domain: str | None = None, data_dir: str | Path = INSTANCE) -> Flask:
+               student_domain: str | None = None, data_dir: str | Path = INSTANCE,
+               summary_writer: SummaryWriter | None = None) -> Flask:
     folder = Path(data_dir)
     folder.mkdir(exist_ok=True)
     app = Flask(__name__, instance_path=str(folder.resolve()))
@@ -45,6 +53,7 @@ def create_app(database: str | None = None, secret_key: str | None = None, now: 
         STUDENT_DOMAIN=student_domain or os.environ.get("STUDENT_DOMAIN", "msmail.ariel.ac.il"),
         LECTURER_CODE=os.environ.get("LECTURER_CODE", ""),  # needed to sign up as a lecturer; must be set online
         NOW=now,
+        SUMMARY_WRITER=summary_writer or _summary_writer(),
         MAX_CONTENT_LENGTH=16 * 1024,
         PERMANENT_SESSION_LIFETIME=timedelta(days=180),
         SESSION_COOKIE_SAMESITE="Lax",
